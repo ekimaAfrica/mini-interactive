@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics Behind Everyday Technology</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+    * { font-family: 'Nunito', sans-serif; }
+    body { box-sizing: border-box; }
+
+    /* Observe banner */
+    @keyframes observePop { 0%{transform:translateY(-10px) scale(.98);opacity:0} 100%{transform:translateY(0) scale(1);opacity:1} }
+    .observe-pop { animation: observePop .28s ease-out; }
+    .soft-ring {
+      box-shadow: 0 12px 30px rgba(0,0,0,.12), 0 0 0 1px rgba(255,255,255,.35) inset;
+    }
+    input[type="radio"] { accent-color: #007BFE; }
+    .observe-solid { background: #0B5DBB; } /* no gradient */
+
+    /* Confetti */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+    }
+
+    /* Video polish */
+    .scene-video {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: cover; /* change to contain if you prefer */
+      border-radius: 1rem;
+      background: #000;
+    }
+
+    /* Optional: hide native controls visually if browser insists (we keep controls off anyway) */
+    video::-webkit-media-controls { display:none !important; }
+
+    /* Fullscreen sizing: remove rounding so it fills cleanly */
+    .video-wrap:fullscreen,
+    .video-wrap:-webkit-full-screen {
+      background: #000;
+      border-radius: 0 !important;
+      padding: 0 !important;
+    }
+    .video-wrap:fullscreen .scene-video,
+    .video-wrap:-webkit-full-screen .scene-video {
+      border-radius: 0 !important;
+    }
+
+    /* ✅ Mobile responsive video sizing */
+#videoWrap {
+  width: 100%;
+}
+
+/* On small screens, force a nice 16:9 box so the video never collapses */
+@media (max-width: 1023px) {
+  #videoWrap {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: 55vh;   /* prevents it from becoming too tall */
+  }
+  #sceneVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 1rem;
+  }
+}
+
+/* On large screens keep your original full-height behavior */
+@media (min-width: 1024px) {
+  #videoWrap {
+    height: 100%;
+  }
+}
+
+    /* Small fullscreen button */
+    .fs-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 9999px;
+      background: rgba(0,0,0,.55);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(6px);
+    }
+    .fs-btn:hover { background: rgba(0,0,0,.7); }
+
+    @media (max-width: 1023px) {
+  /* When fullscreen, show the whole video (no cropping) */
+  #videoWrap:fullscreen .scene-video,
+  #videoWrap:-webkit-full-screen .scene-video,
+  #sceneVideo:fullscreen,
+  #sceneVideo:-webkit-full-screen {
+    object-fit: contain !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    background: #000 !important;
+  }
+}
+  </style>
+</head>
+
+<body class="h-full bg-white">
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="app" class="h-full w-full flex flex-col overflow-auto">
+
+    <!-- ✅ Start Screen (UI unchanged, only content replaced with instructions) -->
+    <div id="startScreen" class="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-50 via-white to-orange-50">
+      <div class="text-center max-w-2xl w-full">
+        <div class="mb-8">
+          <svg width="140" height="140" viewBox="0 0 150 150" class="mx-auto animate-bounce">
+
+            <!-- Rings -->
+            <circle cx="75" cy="75" r="70" fill="#007BFE" opacity="0.1"/>
+            <circle cx="75" cy="75" r="55" fill="#FE9900" opacity="0.2"/>
+            <circle cx="75" cy="75" r="40" fill="#007BFE"/>
+            <circle cx="75" cy="75" r="25" fill="#FE9900"/>
+          
+            <!-- Center icon -->
+            <g transform="translate(75 75) scale(0.6) translate(-24 -24)">
+              <path
+                fill="none"
+                stroke="#ffffff"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M5.5 5.5h15.857v15.857H5.5zm19.07 7.928l10-10l10 10l-10 10zM5.5 26.643h15.857V42.5H5.5zm21.143 0H42.5V42.5H26.643z"
+              />
+            </g>
+          
+          </svg>
+          
+        </div>
+
+        <h1 id="mainTitle" class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-3 leading-tight">
+          Activity 2.1 – The Science Behind Everyday Moments
+        </h1>
+        <p class="text-lg text-[#007BFE] font-semibold mb-8">Discover Physics in Action</p>
+
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8 text-left border-t-4 border-[#007BFE]">
+          <p class="text-gray-700 text-base leading-relaxed mb-6 font-medium">
+            Instructions:
+          </p>
+
+          <!-- ✅ REPLACED: scenes description grid -> instructions (same layout block, same spacing) -->
+          <div class="space-y-3 mb-6">
+            <div class="flex items-start gap-3 p-2">
+
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="#007BFE"><path d="M20.117 7.625a1 1 0 0 0-.564.1L15 10v4l4.553 2.275A1 1 0 0 0 21 15.383V8.617a1 1 0 0 0-.883-.992"/><path d="M5 5C3.355 5 2 6.355 2 8v8c0 1.645 1.355 3 3 3h8c1.645 0 3-1.355 3-3V8c0-1.645-1.355-3-3-3z"/></g></svg>
+             
+              <span class="text-gray-700">
+                <strong>1. Watch each video scene</strong><br>
+                <span class="text-sm text-gray-500">Observe carefully before answering.</span>
+              </span>
+            </div>
+
+            <div class="flex items-start gap-3 p-2">
+
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 128 128"><path fill="#e06767" d="M61.53 89.7s1.87 7.96 12.23 13.88c6.53 3.73 20.26 7.6 27.27 2.42c7.98-5.9 9.7-11.74 10.08-13.89s-.76-8.08-.76-8.08l-13.13-4.67s-21.71 5.3-22.09 5.3c-.37.01-13.6 5.04-13.6 5.04"/><path fill="#b05353" d="M110.39 94.67c.29-.75.47-1.39.6-1.92c-2.32-.62-5.01-1.62-7.45-2.66c.2-.09.4-.18.59-.28c1.2-.61 2.38-1.32 3.23-2.36c.92-1.12 1.34-2.57 1.29-4.02l-11.43-4.07s-21.71 5.3-22.09 5.3s-13.6 5.03-13.61 5.04c-.17.06 1.23 3 1.32 3.15c1.27 2.37 4.19 5.67 6.19 7.46c0 0-.92-2.12.82-2.91c.77-.35 1.7-.18 2.49.13c1.98.79 4.46 3.83 10.66 7.09c4.21 2.22 8.54 3.92 9.94 3.86c1.87-.08 5.26-.99 5.26-.99s-4.32-.41-11.26-3.64c-2.1-.98-9.87-4.8-10.61-6.93c-.21-.6-.96-1.66.4-2.26c2.08-.93 7.75 3.96 12.62 6.2c5.8 2.66 12.12 4.79 12.12 4.79q1.02-.78 1.92-1.56c-3.23-.83-6.39-1.97-9.44-3.3c-3.04-1.32-6.02-3.03-8.77-4.91c-1.75-1.2-2.96-3.22-1.08-3.48c3.08-.43 7.06 2.5 11.05 4.57c3.6 1.87 7.92 2.73 11.97 3.24c.52-.65 1.37-1.89 1.37-1.89s-1.53-.26-6.05-1.26c-1.98-.44-3.9-1.01-5.66-2c-.46-.26-2.07-1.91.13-2.67s4.29.75 7.61 1.52c3.33.79 5.84.83 5.87.76"/><path fill="#ffb3b3" d="M118 53.3s-.25-8.1-4.6-15.27c-3.75-6.18-9.1-6.81-9.1-6.81s-1.06-3.89-4.78-6.87s-11.37-5.47-11.37-5.47c-15.32-6.9-24.87-1.25-24.87-1.25s-22.72-5.4-40.91 10.03c0 0-9.18 4.32-12.93 12.48c-2.07 4.52-1.18 11.89-1.18 11.89c-6.37 7.4-4.62 19.12 2.53 24.99c3.41 2.79 7.62 4.64 12.01 5.11c1.72.18 2.59-.23 3.31 1.52c1.06 2.58 1.89 5.23 4.02 7.08c2.17 1.88 4.7 3.34 7.39 4.34c5.22 1.93 11.12 2.14 16.39.25c1.75-.63 7.36-.69 7.36-.69s2.97 2.45 13.51 2.06s14.99-4.94 17.4-5.79c1.85-.65 4.12-2.08 6.14-1.71c1.15.21 2.18.8 3.23 1.3c2.94 1.41 6.24 2.18 9.48 1.88c12.25-1.13 13.54-15.24 12.33-24.94C122.14 57.64 118 53.3 118 53.3"/><path fill="#ea6363" d="M27.52 72.45c-.25.57-2.75 6.03-4.85 6.91c-3.63 1.53-9.25-2.11-11.4-3.11c-.42-.2-.7.3-.7.3c-.35.45.56 1.38 1.02 1.71c1.78 1.28 6.05 4.18 9.22 4.97c4.09 1.02 7.16 0 7.16 0s1.12-8.19 1.21-8.56s0-3.63 0-3.63z"/><path fill="#f07371" d="M63.25 95.56s-2.06-.32-5.22-.27s-7.61.96-7.61.96s3.14-1.43 4.54-2.68c1.4-1.26 1.68-4.32 1.45-6.14c-.24-1.86-.87-2.8-5.63-3.79l14.26-.79c-4.78 3.18-5.65 9.73-1.79 12.71m43.17-30.09c-2.48.33-4.89-.14-7.03-1.41c-.93-.56-1.03-1.88-.21-2.59c.55-.47 1.34-.5 1.95-.1c3.46 2.27 6.98.78 8.86-.39c4.8-2.99 7.18-8.29 6.86-13.85c.96 1.7 1.66 3.58 1.83 5.52c.43 4.71-2.96 8.38-6.75 10.75c-1.81 1.14-3.68 1.83-5.51 2.07"/><path fill="#f07371" d="M117.14 70.16c-1.08 0-2.25-.23-3.36-.91c-1.14-.7-1.78-1.64-2.35-2.8c-.47-.95-1.13-1.54-2.34-1.45c-.85.07-1.67.55-2.52.43c1.13-2 2.94-3.6 5.07-4.47c.98-.4 2.08-.65 3.08-.34c.11.7-.36 1.35-.63 2.01c-.47 1.17-.28 2.57.48 3.57c.52.68 1.51 1.41 2.42 1.35c.6-.04 1.02-.55 1.61-.6c1.83-.13 2.29 2.55.49 2.97c-.58.14-1.24.24-1.95.24m-17.6-37.08c-.73.09-1.47.01-1.85-.63c-.49-.83-.08-1.87.83-2.19c2.51-.88 5.33-.72 7.78.26c2.14.86 3.43 2.32 4.28 3.31s1.43 2.95 1.43 2.95c-2.13-1.85-3.34-4.76-12.47-3.7m-9.58-1.93c-2.16-.09-.06 0-.08 0c-3.42 0-7.51-1.18-8.06-5.08c-.99-7.1 9.49-4.34 13.33-3.81c0 0-3.03-3.11-7-3.38c-1.85-.12-3.76-.07-5.56.41c-1.98.53-2.98 2.02-4.78 2.76c-1.36.55-2.91.34-4.31-.08c-1.29-.39-5.48-2.64-5.6.16c-.03.77.52 1.43 1.27 1.54c3.04.43 7.24 1.79 8.8 4.69c.72 1.33.89 2.94.47 4.39c-.2.71-.49 1.62.1 2.07c.45.35 1.14.12 1.55-.28s.67-.94 1.08-1.34c1.28-1.26 2.44-.36 3.8.12c1.57.56 3.23.83 4.9.83c.04 0-2.93-.29.11 0c3.03.28 2.13-2.91-.02-3m-48.07-3.26c-1.66-1.5-2.45-7.34 2.32-10.35c0 0-2.6.09-4.77 1.79c-1.85 1.45-2.22 3.96-1.78 6.61c.11.68-.42 1.3-1.11 1.26c-2.48-.13-4.95.32-7.08 1.3c-.81.38-1.09 1.4-.61 2.16a1.5 1.5 0 0 0 1.91.54c2.39-1.1 5.87-1.69 8.66-.99c2.83.71 4.82 1.53 7.04 5.38c.38.65 1.2.88 1.82.46c.48-.33.68-.95.48-1.49c-1.9-5.24-4.64-4.65-6.88-6.67m6.19 18.01a1.496 1.496 0 0 0-1.87-1.03c-2.4.72-5.87.51-7.42-1.05c-2.07-4.79-3.64-5.64-6.15-6.49c-1-.34-2 .52-1.9 1.56c.06.59.45 1.09 1.02 1.26c1.78.53 3.57 2.92 4.49 5.36c.84 2.21.94 5.12-.96 7.2c-.49.54-.59 1.32-.16 1.91l.02.03c.55.76 1.65.82 2.29.13c.68-.74 1.39-1.7 1.69-2.67c.31-1.03.22-1.95 1.11-2.77c.99-.92 1.93-.73 3.12-.73c1.22 0 2.53-.44 3.68-.85c.78-.25 1.28-1.08 1.04-1.86M17.42 59.46c-.34 0-.67-.01-1.02-.04c-4.63-.4-7.06-3.73-8.16-7.38s-.17-7.62-.17-7.62c1.4 10.8 7.03 11.87 8.59 12.01c2.95.26 5.77-1.02 6.54-2.97c1.22-3.08-2.52-6.1-4.35-7.97c-1.21-1.24-1.66-3.35-1.34-5.02c.16-.86.54-1.7 1.25-2.25c.7-.54 2.46-1.03 2.22.51c-.07.48-.38.88-.57 1.32c-1.37 3.12 3.5 6.01 4.83 8.32c1.09 1.87 1.57 4.13.75 6.19c-1.16 2.94-4.67 4.9-8.57 4.9"/><path fill="#f07371" d="M16.35 58.66c.81.1 1.64-.04 2.37-.4c.7-.34 1.33-.88 2.1-.94c.37-.02.83.2.77.56c-.02.13.83.37.72.44c-1.99 1.24-7.03 2.47-3.55 11.4c.28.71.06 1.51-.59 1.9c-.76.46-1.77.16-2.13-.65c-.95-2.09-1.41-4.4-1.38-6.7c.03-2.24.26-4.2-1.24-6.07c-.16-.19-.33-.46-.2-.67c.08-.13.24-.18.39-.22c.62-.16 1.28-.33 1.91-.2c.28.06 3.41 1.79 3.44 1.73m86.6 14.26c-2.07-.25-4.2-.1-6.16.64c-1.66.63-2.9 1.9-4.81 1.48c-1.14-.25-2.15-.98-2.86-1.91c-1.5-1.95-1.3-4-.74-6.22c.56-2.2.5-4.75-.49-6.82c-.26-.55-.7-1.04-1.27-1.24c-.58-.2-1.29-.03-1.63.48c-.34.52-.21 1.21-.09 1.82c.39 1.87.89 3.89.33 5.72c-.53 1.74-1.26 3.3-2.51 4.64c-2.37 2.55-5.81 3.72-8.78 2.97c-2.19-.55-3.96-2.08-5.15-4.42c-.42-1.83-.86-4.21-3.13-4.47c-.46-.05-.96.02-1.31.31c-.35.3-.51.78-.51 1.24c0 1.15 1.1 2.01 1.3 3.14c.63 3.46-1.67 7.42-5.16 9.34c-2.7 1.49-10.11 2.33-16.75-3.24c-.28-.24-.28-.7-.55-.95c-.18-.16-.41-.26-.64-.3c-.99-.19-2.02.75-1.93 1.75c.08.91.83 1.61 1.5 2.23c1.74 1.62.96 2.27.66 3.14c-.07.22-.2.42-.22.65c-.06.64.92.43 1.56.38s1.22-.4 1.84-.58c.78-.22 4.35 1.09 5.05 1.24c2.03.44 2.73.64 4.48.64c2.19 0 4.05 1.13 5.65-.37c2.28-2.13 4.05-3.52 6.07-4.21c1-.34 2.2-.51 3.04.14c.6.46.87 1.23 1.08 1.95c.43 1.48.75 2.99 1.38 4.4c.63 1.4 1.63 2.71 3.03 3.34c.44.2.94.33 1.42.22s.9-.52.91-1c.01-.33-.16-.63-.34-.9c-.69-1.1-1.51-2.12-2.12-3.26s-1.01-2.47-.76-3.74c.46-2.35 3.18-3.01 5.13-3.6c1.87-.57 3.74-1.64 5.75-1.53c1.26.07 3.93 1.54 4.73 2.52c.16.2.23.45.27.71c.34 2.11-1.21 4.01-2.68 5.55c-.26.27-.53.68-.31.99c.08.11.2.17.32.21c1.06.41 2.3.05 3.2-.64c1.98-1.5 2.67-4.07 4.36-5.85c1.39-1.45 3.26-2.4 5.15-3.02c6.76-2.22 7.11 3.1 8.32 6.08s3 .92 3.02.1c.07-3.89-2.42-9.01-8.65-9.75"/><path fill="#f07371" d="M42.25 88.89c-1.03-.06-1.71-1.13-1.29-2.08c.67-1.52 1.93-3.03 3.56-4.19c2.48-1.76 4.96-2.08 7.45-1.37l.51 2.54c-1.61-.46-4.49.05-6.22 1.28c-1.25.89-2.11 1.98-2.53 2.89c-.27.59-.84.97-1.48.93"/><path fill="#ea6363" d="M107.01 42.8c-.19-1.27-1.18-2.45-2.46-2.49c-.63-.02-1.33.31-1.5.92c-.08.27-.04.57-.03.85c.08 2.08-1.59 4.09-3.65 4.38c-2.33.33-4.05-1.11-5.81-2.31c-1.68-1.14-3.78-1.91-5.72-2.46c-5.17-1.45-9.62-.48-13.01 3.79c-1.26 1.59-2.46 3.33-4.23 4.31c-2.78 1.54-8.65 1.65-10.38-1.37c-2.27-3.95-2.35-16.09 4.93-14.71c2.25.43 3.92 2.38 4.08 3.83c.1.92-.47 1.72-1.2 2.34a1.49 1.49 0 0 0-.3 1.91c.48.79 1.56.96 2.26.37c2.05-1.76 2.37-3.61 2.22-4.95c-.47-4.27-5.28-6.68-9.1-6.79c-.84-.03-1.81-.3-2.13-1.09c-.14-.34-.12-.71-.15-1.07c-.2-2.55-2.81-5.32-4.85-6.64c-.75-.49-1.76-.17-2.15.63c-.33.69-.07 1.5.57 1.92c1.94 1.28 3.12 3.14 3.51 5.54c.44 2.76-.16 5.58-1.32 8.09c-.58 1.26-1.29 2.48-2.12 3.6c-.71.97-1.72 1.62-2.18 2.78c-.05.13-.1.27-.06.4c.07.25.38.32.64.33c.74.03 1.48-.13 2.14-.44c-.38 1.47.6 2.9 1.41 4.18s1.46 3.02.54 4.23c-.04.05-.09.1-.13.16c-1.97.83-3.87 1.96-5.35 3.52c-2.55 2.7-4.44 5.13-8.17 6.33c-3.3 1.07-6.97.94-10.18-.35c-.62-.25-1.25-.54-1.92-.52s-1.38.49-1.4 1.16c-.01.34.16.65.31.96c1.7 3.45-1.42 5.69-2.75 8.69c-1.25 2.8-1.89 5.87-1.89 8.94c0 3.35 1.15 5.79 5.3 10.05c1.88 1.92 4.34 3.06 6.41 3.73c.65.21 1.06-.68.48-1.05c-4.27-2.72-4.94-5.13-6.24-7.61c-3.12-5.97.29-15.07 6.16-19.69c2.27-1.78 5.49-1.64 8.23-.7c2.94 1.01 4.68 3.17 6.89 5.18c.6.55 1.37 1.14 2.14.9c.7-.21 1.05-1.04.97-1.76s-.49-1.36-.88-1.97c-.43-.67-.86-1.34-1.3-2.01c-.57-.88-1.16-1.8-1.34-2.84c-.2-1.13.8-5.04 10.3-7.46c1.61-.41 3.25-.23 4.87.23c2.18.62 3.74 2.22 5.57 3.47c.51.35 1.07.72 1.69.74c.78.03 1.54-.56 1.7-1.33c.22-1.06-.58-2.01-1.11-2.95c-1.76-3.1.29-7.24 2.88-9.22c2.32-1.76 5.37-2.41 8.26-2.11c4.4.45 8.74 3.39 9.75 7.69c.23.97.51 2.22 1.5 2.35c1.1.15 1.69-1.32 1.58-2.43s-.47-2.36.22-3.24c.32-.4.8-.63 1.27-.84c1.35-.59 2.76-1.08 3.97-1.93c1.21-.84 2.22-2.13 2.31-3.6c-.01-.17-.02-.37-.05-.57"/><path fill="#f07371" d="M52.86 44.9c.74.03 1.48-.13 2.14-.44c-.38 1.47.6 2.9 1.41 4.18c.59.94 1.41 2.61.52 4.32c0 0 1.34-.75 3.51-1.38s4.29-.77 4.29-.77c-1.54-.32-3.82-1.19-4.52-2.4c-2.27-3.95-2.35-16.09 4.93-14.71c2.25.43 3.92 2.38 4.08 3.83c.1.92-.47 1.72-1.2 2.34a1.49 1.49 0 0 0-.3 1.91c.48.79 1.56.96 2.26.37c2.05-1.76 2.37-3.61 2.22-4.95c-.47-4.27-5.28-6.68-9.1-6.79c-.84-.03-1.81-.3-2.13-1.09c-.14-.34-.12-.71-.15-1.07c-.2-2.55-2.81-5.32-4.85-6.64c-.75-.49-1.76-.17-2.15.63c-.33.69-.07 1.5.57 1.92c1.94 1.28 3.12 3.14 3.51 5.54c.44 2.76-.16 5.58-1.32 8.09c-.58 1.26-1.29 2.48-2.12 3.6c-.71.97-1.72 1.62-2.18 2.78c-.05.13-.1.27-.06.4c.07.25.38.32.64.33"/></svg>
+             
+              <span class="text-gray-700">
+                <strong>2. Answer the multiple-choice question</strong><br>
+                <span class="text-sm text-gray-500">Select one option that matches what you observed.</span>
+              </span>
+            </div>
+
+            <div class="flex items-start gap-3 p-2">
+
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" fill-rule="evenodd"><path d="m12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.018-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="#007BFE" d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6.414A2 2 0 0 0 19.414 5L17 2.586A2 2 0 0 0 15.586 2zm10.238 8.793a1 1 0 1 0-1.414-1.414l-4.242 4.243l-1.415-1.415a1 1 0 0 0-1.414 1.414l2.05 2.051a1.1 1.1 0 0 0 1.556 0l4.88-4.879Z"/></g></svg>
+              
+              <span class="text-gray-700">
+                <strong>3. Click “Save Answer”</strong><br>
+                <span class="text-sm text-gray-500">You must save to continue to the next scene.</span>
+              </span>
+            </div>
+
+            <div class="flex items-start gap-3 p-2">
+
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 512 512"><path fill="#007BFE" d="m273.77 169.57l-89.09 74.13a16 16 0 0 0 0 24.6l89.09 74.13A16 16 0 0 0 300 330.14V181.86a16 16 0 0 0-26.23-12.29"/><path fill="none" stroke="#007BFE" stroke-miterlimit="10" stroke-width="32" d="M448 256c0-106-86-192-192-192S64 150 64 256s86 192 192 192s192-86 192-192Z"/></svg>
+             
+              <span class="text-gray-700">
+                <strong>4. Use Next / Back to navigate</strong><br>
+                <span class="text-sm text-gray-500">You can go back and change answers anytime.</span>
+              </span>
+            </div>
+
+            <div class="flex items-start gap-3 p-2">
+
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#007BFE" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M9 17H7v-7h2zm4 0h-2V7h2zm4 0h-2v-4h2z"/></svg>
+             
+              <span class="text-gray-700">
+                <strong>5. View your report at the end</strong><br>
+                <span class="text-sm text-gray-500">See your score, correct answers, and explanations.</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-2">
+            <div class="flex flex-wrap justify-center gap-2">
+              <!-- WEBM -->
+              <span class="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-[#007BFE] font-bold rounded-full text-xs">
+                <svg class="w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <g fill="#007BFE">
+                    <path d="M20.117 7.625a1 1 0 0 0-.564.1L15 10v4l4.553 2.275A1 1 0 0 0 21 15.383V8.617a1 1 0 0 0-.883-.992"/>
+                    <path d="M5 5C3.355 5 2 6.355 2 8v8c0 1.645 1.355 3 3 3h8c1.645 0 3-1.355 3-3V8c0-1.645-1.355-3-3-3z"/>
+                  </g>
+                </svg>
+                <span class="leading-none">WEBM</span>
+              </span>
+            
+              <!-- MCQ -->
+              <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-[#FE9900] font-bold rounded-full text-xs">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="-2 -2 52 52"
+                  class="w-7 h-7 flex-shrink-0 block"
+                  preserveAspectRatio="xMidYMid meet"
+                >
+                  <path fill="#FE9900" d="M19.125 4A6.13 6.13 0 0 1 24.7 7.589a3 3 0 0 0 .55 4.371v24.833a4.707 4.707 0 0 0 9.172 1.488l.643-1.926l.035-.094a1.25 1.25 0 0 1 1.15-.761c2.9 0 5.25-2.35 5.25-5.25v-1.5c0-.763-.15-1.49-.42-2.157c.289.187.612.317.952.376a2.55 2.55 0 0 0 1.702-.301c.173.665.266 1.363.266 2.082v1.5a7.75 7.75 0 0 1-6.831 7.693l-.375 1.13A7.207 7.207 0 0 1 24 40.85a7.207 7.207 0 0 1-12.794-1.777l-.375-1.13a7.749 7.749 0 0 1-2.234-14.772A7.48 7.48 0 0 1 6 17.5a7.5 7.5 0 0 1 7.003-7.482A6.123 6.123 0 0 1 19.125 4m0 2.5a3.625 3.625 0 0 0-3.625 3.625v1.125c0 .69-.56 1.25-1.25 1.25h-.75a5 5 0 0 0 0 10h.25a1.25 1.25 0 1 1 0 2.5h-2a5.25 5.25 0 1 0 0 10.5c.504 0 .956.303 1.15.76l.035.095l.643 1.926a4.707 4.707 0 0 0 9.172-1.488V10.125A3.625 3.625 0 0 0 19.125 6.5M42.473 16a.545.545 0 0 1 .512.363l.449 1.376a2.84 2.84 0 0 0 1.797 1.797l1.378.447l.028.007a.55.55 0 0 1 .363.514a.54.54 0 0 1-.363.513l-1.378.447a2.84 2.84 0 0 0-1.798 1.797l-.447 1.376l-.017.04l.001.009a.545.545 0 0 1-1.01-.038l-.449-1.378a2.84 2.84 0 0 0-1.357-1.61l-.003-.015a3 3 0 0 0-.438-.188l-1.378-.447a.55.55 0 0 1-.363-.514a.54.54 0 0 1 .363-.513l1.378-.447a2.84 2.84 0 0 0 1.77-1.797l.448-1.376a.55.55 0 0 1 .514-.363M34.448 1a1.03 1.03 0 0 1 .969.686l.847 2.6a5.36 5.36 0 0 0 3.395 3.394l2.603.844l.053.014a1.028 1.028 0 0 1 0 1.938l-2.603.844a5.37 5.37 0 0 0-3.397 3.394l-.845 2.6l-.026.065a1.028 1.028 0 0 1-1.914-.065l-.845-2.6a5.36 5.36 0 0 0-3.397-3.406l-2.602-.846a1.028 1.028 0 0 1 0-1.938l2.602-.844a5.36 5.36 0 0 0 3.323-3.33l.022-.064l.845-2.6a1.03 1.03 0 0 1 .97-.686"/>
+                </svg>
+              
+                <span class="leading-none">MCQ</span>
+              </span>
+            
+              <!-- REPORT -->
+              <span class="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-[#007BFE] font-bold rounded-full text-xs">
+                <svg class="w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#007BFE" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M9 17H7v-7h2zm4 0h-2V7h2zm4 0h-2v-4h2z"/>
+                </svg>
+                <span class="leading-none">REPORT</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <button id="startBtn" class="px-10 py-4 bg-[#007BFE] text-white font-bold rounded-full text-lg hover:bg-[#0066CC] transition-all transform hover:scale-105 shadow-lg">
+          ▶ Start Activity
+        </button>
+      </div>
+    </div>
+
+    <!-- Player -->
+    <div id="videoPlayer" class="flex-1 flex flex-col hidden">
+      <div id="sceneContainer" class="flex-1 bg-gradient-to-br from-blue-100 to-blue-50 overflow-hidden relative">
+
+        <!-- Top pill -->
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-white px-4 py-2 rounded-full shadow-lg text-sm font-bold text-gray-700 z-20">
+          <span id="sceneCounter">Watch carefully • Scene 1 of 6</span>
+        </div>
+
+        <div class="h-full w-full flex flex-col lg:flex-row gap-4 p-4 pt-16">
+          <!-- LEFT: Video Panel -->
+          <div class="flex-1 bg-white/60 rounded-2xl shadow-inner overflow-hidden relative p-3 min-h-[240px] sm:min-h-[320px]">
+
+            <!-- Observe banner -->
+            <div id="observeBanner" class="hidden absolute top-3 left-3 right-3 z-10">
+              <div id="observeCard" class="observe-pop soft-ring rounded-2xl overflow-hidden border border-white/60">
+                <div class="px-4 py-3 flex items-center gap-3 observe-solid">
+                  <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white text-xl"
+                       style="backdrop-filter: blur(6px);">👀</div>
+                  <div>
+                    <p class="text-white font-extrabold leading-tight text-lg">What did you observe?</p>
+                    <p class="text-white/90 text-xs font-bold">Answer the question based on what you observed.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ✅ Single WEBM player (we swap src per scene) -->
+            <div id="videoWrap" class="video-wrap w-full h-full rounded-2xl overflow-hidden relative">
+              <video id="sceneVideo" class="scene-video" autoplay muted playsinline loop preload="auto"></video>
+
+              <!-- Fullscreen toggle -->
+              <button id="fullscreenBtn" type="button" class="fs-btn">
+                <span id="fsIcon">⛶</span>
+                <span id="fsText">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT: MCQ Panel -->
+          <div class="w-full lg:w-[420px] flex flex-col gap-4">
+            <div id="mcqPanel" class="hidden bg-white rounded-2xl shadow-2xl p-5 border-l-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="mcqTitle" class="text-lg font-extrabold text-gray-900">Scene Question</p>
+                  <p class="text-xs font-bold text-gray-500 mt-0.5">Select one answer</p>
+                </div>
+                <span id="mcqStatus" class="px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-700">Not answered</span>
+              </div>
+
+              <p id="mcqQuestion" class="text-gray-800 mt-3 font-semibold leading-snug"></p>
+              <div id="mcqOptions" class="mt-4 space-y-2"></div>
+
+              <div class="mt-4 flex items-center gap-3">
+                <button id="mcqSubmitBtn"
+                        class="flex-1 px-4 py-2.5 bg-[#007BFE] text-white font-bold rounded-full hover:bg-[#0066CC] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled>
+                  Save Answer
+                </button>
+              </div>
+
+              <p id="mcqHint" class="text-xs text-gray-500 mt-3"></p>
+            </div>
+
+            <div id="waitingHint" class="bg-white/80 rounded-2xl shadow-inner p-4 text-center text-sm text-gray-600 font-semibold">
+              Watch the scene… Questions will appear shortly.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="bg-gray-100 p-4 border-t border-gray-200">
+        <div class="max-w-3xl mx-auto">
+          <div class="flex items-center justify-center gap-4 mb-2">
+            <button id="backBtn" class="px-6 py-2 bg-white text-gray-700 font-bold rounded-full border-2 border-gray-300 hover:border-[#007BFE] transition-all">
+              ◀ Back
+            </button>
+
+            <span id="sceneIndicator" class="text-sm font-bold text-gray-700"></span>
+
+            <button id="nextBtn"
+                    class="px-6 py-2 bg-[#007BFE] text-white font-bold rounded-full hover:bg-[#0066CC] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled>
+              Next ▶
+            </button>
+          </div>
+          <p class="text-center text-xs text-gray-500">You must answer the question to continue.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assessment Report -->
+    <div id="reportScreen" class="flex-1 hidden overflow-auto bg-gradient-to-br from-blue-50 to-orange-50">
+      <div class="bg-[#007BFE] text-white p-6 text-center shadow-lg">
+        <h2 class="text-3xl font-extrabold">Assessment Report</h2>
+        <p class="text-blue-100 mt-2">Summary of your answers</p>
+      </div>
+
+      <div class="max-w-3xl mx-auto w-full p-6 space-y-4">
+        <div class="bg-white rounded-2xl shadow-lg p-5 border-l-4 border-[#007BFE]">
+          <div class="flex items-center justify-between gap-3">
+            <p class="font-extrabold text-gray-900">Your Score</p>
+            <span id="scoreBadge" class="px-3 py-1 rounded-full text-sm font-extrabold bg-blue-100 text-[#007BFE]">0 / 6</span>
+          </div>
+          <p id="scoreText" class="text-gray-600 mt-2 text-sm"></p>
+        </div>
+
+        <div id="reportList" class="space-y-4"></div>
+
+        <div class="flex flex-col sm:flex-row gap-4 pt-2 pb-8">
+          <button id="restartActivityBtn" class="flex-1 px-6 py-3 bg-[#FE9900] text-white font-bold rounded-full hover:bg-[#E58A00] transition-colors justify-center flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#fff" fill-rule="evenodd" d="M12 2a1 1 0 1 0 0 2a8 8 0 1 1-6.924 3.99l1.217 1.217A1 1 0 0 0 8 8.5v-4a1 1 0 0 0-1-1H3a1 1 0 0 0-.707 1.707l1.33 1.33A9.96 9.96 0 0 0 2 12c0 5.523 4.477 10 10 10s10-4.477 10-10S17.523 2 12 2" clip-rule="evenodd"/></svg>
+            
+            Start Over
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* Element SDK */
+    const defaultConfig = {
+      main_title: 'Activity 2.1 – Physics Behind Everyday Technology.',
+      closing_message: 'Understanding the physics in everyday life!'
+    };
+    let config = { ...defaultConfig };
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          updateUI();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['main_title', cfg.main_title || defaultConfig.main_title],
+          ['closing_message', cfg.closing_message || defaultConfig.closing_message]
+        ])
+      });
+    }
+
+    function updateUI() {
+      const mainTitle = document.getElementById('mainTitle');
+      if (mainTitle) mainTitle.textContent = config.main_title || defaultConfig.main_title;
+    }
+
+    const WATCH_DELAY_MS = 5000;
+    const totalScenes = 6;
+
+    /* ✅ Put your WEBM files here (local paths or URLs) */
+    const sceneVideos = [
+  { webm: "./videos/Physics-Activity-2.1_1.webm", mp4: "./videos/Physics-Activity-2.1_1.mp4", poster: "" },
+  { webm: "./videos/Physics-Activity-2.1_2.webm", mp4: "./videos/Physics-Activity-2.1_2.mp4", poster: "" },
+  { webm: "./videos/Physics-Activity-2.1_3.webm", mp4: "./videos/Physics-Activity-2.1_3.mp4", poster: "" },
+  { webm: "./videos/Physics-Activity-2.1_4.webm", mp4: "./videos/Physics-Activity-2.1_4.mp4", poster: "" },
+  { webm: "./videos/Physics-Activity-2.1_5.webm", mp4: "./videos/Physics-Activity-2.1_5.mp4", poster: "" },
+  { webm: "./videos/Physics-Activity-2.1_6.webm", mp4: "./videos/Physics-Activity-2.1_6.mp4", poster: "" },
+];
+
+    const sceneData = [
+      { name:"A smartphone receiving a message ", color:"#007BFE", mcq:{ question:"Which physics concept allows a smartphone to receive messages from another device?",
+        options:["Gravitational force","Electromagnetic waves and electrical circuits","Nuclear energy","Friction"],
+        correctIndex:1, explanation:"Electromagnetic waves and electrical circuits" } },
+
+      { name:"Bicycle in motion", color:"#FE9900", mcq:{ question:"Which physics concept explains how the bicycle moves forward when the rider pedals?",
+        options:["Magnetic fields","Chemical reactions","Forces and mechanical energy","Light refraction"],
+        correctIndex:2, explanation:"Forces and mechanical energy" } },
+
+      { name:"Solar lamp charging during the day", color:"#333333", mcq:{ question:"How does the solar lamp produce electricity during the day?",
+        options:["By converting sunlight into electrical energy","By using magnetic fields from the Earth","By burning fuel","By using wind energy"],
+        correctIndex:0, explanation:"By converting sunlight into electrical energy" } },
+
+      { name:"MRI machine scanning a patient", color:"#007BFE", mcq:{ question:"Which physics principles allow an MRI machine to scan the human body?",
+        options:["Heat transfer and friction","Magnetic fields and radiofrequency waves","Gravity and pressure","Mechanical motion."],
+        correctIndex:1, explanation:"Magnetic fields and radiofrequency waves" } },
+
+      { name:"Mwalimu Nyerere Hydroelectric Power Station", color:"#007BFE", mcq:{ question:"How does the hydroelectric power station generate electricity?",
+        options:["By burning coal","By converting moving water energy into electricity using turbines and generators","By using solar panels","By using wind turbines"],
+        correctIndex:1, explanation:"By converting moving water energy into electricity using turbines and generators" } },
+
+      { name:"Standard Gauge Railway (SGR) train accelerating", color:"#007BFE", mcq:{ question:"Which physics concept explains how the SGR train accelerates along the railway?",
+        options:["Electrical systems and forces producing motion","Nuclear reactions","Static electricity only","Light reflection and refraction"],
+        correctIndex:0, explanation:"Electrical systems and forces producing motion" } }
+    ];
+
+    const answers = Array.from({ length: totalScenes }, () => ({ selectedIndex:null, isCorrect:null }));
+
+    /* DOM */
+    const startScreen = document.getElementById('startScreen');
+    const videoPlayer = document.getElementById('videoPlayer');
+    const reportScreen = document.getElementById('reportScreen');
+
+    const sceneCounter = document.getElementById('sceneCounter');
+    const sceneIndicator = document.getElementById('sceneIndicator');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const observeBanner = document.getElementById('observeBanner');
+
+    const mcqPanel = document.getElementById('mcqPanel');
+    const waitingHint = document.getElementById('waitingHint');
+    const mcqTitle = document.getElementById('mcqTitle');
+    const mcqQuestion = document.getElementById('mcqQuestion');
+    const mcqOptions = document.getElementById('mcqOptions');
+    const mcqSubmitBtn = document.getElementById('mcqSubmitBtn');
+    const mcqHint = document.getElementById('mcqHint');
+    const mcqStatus = document.getElementById('mcqStatus');
+
+    const reportList = document.getElementById('reportList');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const scoreText = document.getElementById('scoreText');
+
+    const sceneVideo = document.getElementById("sceneVideo");
+
+    let currentScene = 1;
+    let revealTimer = null;
+
+    function updateCounters() {
+      sceneCounter.textContent = `Watch carefully • Scene ${currentScene} of ${totalScenes}`;
+      sceneIndicator.textContent = `Scene ${currentScene} of ${totalScenes}`;
+    }
+
+    function setBorders(color) {
+      mcqPanel.style.borderLeftColor = color;
+      const observeCard = document.getElementById("observeCard");
+      if (observeCard) observeCard.style.borderLeft = `6px solid ${color}`;
+    }
+
+    function setNextEnabled(sceneIdx) {
+      nextBtn.disabled = (answers[sceneIdx].selectedIndex === null);
+    }
+
+    function setMcqStatus(sceneIdx) {
+      const a = answers[sceneIdx];
+      if (a.selectedIndex === null) {
+        mcqStatus.textContent = "Not answered";
+        mcqStatus.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-700";
+      } else {
+        mcqStatus.textContent = "Saved ✓";
+        mcqStatus.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-700";
+      }
+    }
+
+    function renderMcq(sceneIdx) {
+      const data = sceneData[sceneIdx];
+      const a = answers[sceneIdx];
+      setBorders(data.color);
+
+      mcqTitle.textContent = `Scene ${sceneIdx + 1}: ${data.name}`;
+      mcqQuestion.textContent = data.mcq.question;
+      mcqOptions.innerHTML = "";
+
+      const groupName = `mcq_scene_${sceneIdx}`;
+
+      data.mcq.options.forEach((opt, optIndex) => {
+        const optionId = `opt_${sceneIdx}_${optIndex}`;
+        const checked = (a.selectedIndex === optIndex) ? "checked" : "";
+
+        mcqOptions.insertAdjacentHTML("beforeend", `
+          <label for="${optionId}" class="flex items-start gap-3 p-3 rounded-xl border-2 border-gray-200 hover:border-gray-300 cursor-pointer select-none">
+            <input id="${optionId}" type="radio" name="${groupName}" value="${optIndex}" class="mt-1.5" ${checked} />
+            <span class="text-gray-800 font-semibold leading-snug">${opt}</span>
+          </label>
+        `);
+      });
+
+      mcqSubmitBtn.disabled = (a.selectedIndex === null);
+      setMcqStatus(sceneIdx);
+
+      mcqHint.textContent =
+        a.selectedIndex !== null ? "You can change your selection and save again."
+        : "Select an option, then click “Save Answer”.";
+
+      mcqOptions.querySelectorAll(`input[name="${groupName}"]`).forEach((radio) => {
+        radio.addEventListener("change", (e) => {
+          answers[sceneIdx].selectedIndex = Number(e.target.value);
+          mcqSubmitBtn.disabled = false;
+          mcqHint.textContent = "Ready to save.";
+        });
+      });
+
+      setNextEnabled(sceneIdx);
+    }
+
+    function hideQA() {
+      observeBanner.classList.add("hidden");
+      mcqPanel.classList.add("hidden");
+      waitingHint.classList.remove("hidden");
+      nextBtn.disabled = true;
+    }
+
+    function showQA(sceneIdx) {
+      waitingHint.classList.add("hidden");
+      mcqPanel.classList.remove("hidden");
+      observeBanner.classList.remove("hidden");
+      renderMcq(sceneIdx);
+
+      const observeCard = document.getElementById("observeCard");
+      if (observeCard) {
+        observeCard.classList.remove("observe-pop");
+        void observeCard.offsetWidth;
+        observeCard.classList.add("observe-pop");
+      }
+    }
+
+    function loadSceneVideo(sceneIdx) {
+  const v = sceneVideos[sceneIdx];
+  if (!v) return;
+
+  // ✅ Safari iOS usually can't play webm → fallback to mp4
+  const canPlayWebm =
+    !!sceneVideo.canPlayType &&
+    (sceneVideo.canPlayType('video/webm; codecs="vp9,opus"') ||
+     sceneVideo.canPlayType('video/webm; codecs="vp8,vorbis"') ||
+     sceneVideo.canPlayType('video/webm')).replace("no", "") !== "";
+
+  const srcToUse = canPlayWebm ? v.webm : v.mp4;
+  const typeToUse = canPlayWebm ? "video/webm" : "video/mp4";
+
+  sceneVideo.pause();
+
+  // reset
+  sceneVideo.removeAttribute("src");
+  sceneVideo.load();
+
+
+
+  // clear old <source>
+  while (sceneVideo.firstChild) sceneVideo.removeChild(sceneVideo.firstChild);
+
+  // add new source
+  const source = document.createElement("source");
+  source.src = srcToUse;
+  source.type = typeToUse;
+  sceneVideo.appendChild(source);
+
+  sceneVideo.load();
+  sceneVideo.currentTime = 0;
+
+  const p = sceneVideo.play();
+  if (p && typeof p.catch === "function") p.catch(() => {});
+}
+
+    function saveMcq(sceneIdx) {
+      const data = sceneData[sceneIdx];
+      const a = answers[sceneIdx];
+      if (a.selectedIndex === null) return;
+
+      a.isCorrect = (a.selectedIndex === data.mcq.correctIndex);
+      setMcqStatus(sceneIdx);
+      mcqHint.textContent = "✅ Saved! Moving to the next scene…";
+      setNextEnabled(sceneIdx);
+
+      setTimeout(() => { goToNextScene(); }, 600);
+    }
+
+    function showScene(sceneNum) {
+      if (revealTimer) clearTimeout(revealTimer);
+
+      currentScene = sceneNum;
+      updateCounters();
+
+      const idx = sceneNum - 1;
+      hideQA();
+
+      loadSceneVideo(idx);
+
+      if (answers[idx].selectedIndex !== null) {
+        showQA(idx);
+        return;
+      }
+
+      revealTimer = setTimeout(() => { showQA(idx); }, WATCH_DELAY_MS);
+    }
+
+    function startActivity() {
+      startScreen.classList.add("hidden");
+      reportScreen.classList.add("hidden");
+      videoPlayer.classList.remove("hidden");
+      showScene(1);
+    }
+
+    function goToNextScene() {
+      if (currentScene < totalScenes) showScene(currentScene + 1);
+      else {
+        videoPlayer.classList.add("hidden");
+        reportScreen.classList.remove("hidden");
+        renderReport();
+      }
+    }
+
+    function goToPreviousScene() {
+      if (currentScene > 1) showScene(currentScene - 1);
+    }
+
+    function computeScore() {
+      return answers.reduce((acc, a) => acc + (a.isCorrect === true ? 1 : 0), 0);
+    }
+
+    function celebratePerfectScore() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.style.display = "block";
+
+      const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+      resize();
+
+      const rand = (min, max) => Math.random() * (max - min) + min;
+      const pieces = Array.from({ length: 180 }, () => ({
+        x: rand(0, canvas.width),
+        y: rand(-canvas.height, 0),
+        w: rand(6, 12),
+        h: rand(8, 16),
+        vx: rand(-2.2, 2.2),
+        vy: rand(2.5, 6.5),
+        rot: rand(0, Math.PI * 2),
+        vr: rand(-0.12, 0.12),
+        color: `hsl(${Math.floor(rand(0, 360))}, 90%, 55%)`,
+        alpha: rand(0.75, 1)
+      }));
+
+      let running = true;
+      const start = performance.now();
+      const DURATION = 3200;
+
+      function draw(t) {
+        if (!running) return;
+        const elapsed = t - start;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const p of pieces) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.x < -20) p.x = canvas.width + 20;
+          if (p.x > canvas.width + 20) p.x = -20;
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        if (elapsed < DURATION) requestAnimationFrame(draw);
+        else {
+          running = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.display = "none";
+          window.removeEventListener("resize", resize);
+        }
+      }
+
+      window.addEventListener("resize", resize);
+      requestAnimationFrame(draw);
+    }
+
+    function renderReport() {
+      const score = computeScore();
+      scoreBadge.textContent = `${score} / ${totalScenes}`;
+      scoreText.textContent = "Here is what you answered for each scene.";
+
+      if (score === totalScenes) {
+        scoreText.textContent = "Perfect score! 🎉 Amazing work — you got everything correct!";
+        celebratePerfectScore();
+      }
+
+      reportList.innerHTML = "";
+      sceneData.forEach((sd, i) => {
+        const a = answers[i];
+        const mcq = sd.mcq;
+
+        const isAnswered = a.selectedIndex !== null;
+        const isCorrect = isAnswered && (a.selectedIndex === mcq.correctIndex);
+
+        const statusBadge = isAnswered
+          ? (isCorrect
+            ? `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-green-100 text-green-700">Correct</span>`
+            : `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-700">Incorrect</span>`)
+          : `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-700">Not answered</span>`;
+
+        const selectedText = isAnswered ? mcq.options[a.selectedIndex] : "—";
+        const correctText = mcq.options[mcq.correctIndex];
+
+        reportList.insertAdjacentHTML("beforeend", `
+          <div class="bg-white rounded-2xl shadow-lg p-5 border-l-4" style="border-left-color:${sd.color}">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-extrabold text-gray-900">Scene ${i+1}: ${sd.name}</p>
+                <p class="text-gray-600 text-sm mt-1">${mcq.question}</p>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="mt-4 space-y-2 text-sm">
+              <div>
+                <span class="font-bold text-gray-700">Your answer:</span>
+                <div class="text-gray-800 mt-1">${selectedText}</div>
+              </div>
+              <div>
+                <span class="font-bold text-gray-700">Correct answer:</span>
+                <div class="text-gray-800 mt-1">${correctText}</div>
+              </div>
+              <div class="mt-2 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                <p class="text-gray-700"><span class="font-extrabold">Explanation:</span> ${mcq.explanation}</p>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    function restartActivity() {
+      if (revealTimer) clearTimeout(revealTimer);
+      answers.forEach(a => { a.selectedIndex = null; a.isCorrect = null; });
+
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      canvas.style.display = "none";
+
+      sceneVideo.pause();
+      sceneVideo.currentTime = 0;
+
+      reportScreen.classList.add("hidden");
+      videoPlayer.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      currentScene = 1;
+      updateCounters();
+    }
+
+    /* Events */
+    document.getElementById('startBtn').addEventListener('click', startActivity);
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const idx = currentScene - 1;
+      if (answers[idx].selectedIndex === null) return;
+      goToNextScene();
+    });
+    document.getElementById('backBtn').addEventListener('click', goToPreviousScene);
+    document.getElementById('restartActivityBtn').addEventListener('click', restartActivity);
+    mcqSubmitBtn.addEventListener('click', () => saveMcq(currentScene - 1));
+
+    sceneVideo.addEventListener("click", () => sceneVideo.play().catch(()=>{}));
+
+    // --- Fullscreen toggle ---
+    const videoWrap = document.getElementById("videoWrap");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const fsText = document.getElementById("fsText");
+    const fsIcon = document.getElementById("fsIcon");
+
+    async function lockLandscapeIfPossible() {
+  try {
+    // Works mainly on Android Chrome, only in fullscreen
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock("landscape");
+    }
+  } catch (e) {
+    // iPhone Safari will fail here (normal)
+  }
+}
+
+async function unlockOrientationIfPossible() {
+  try {
+    if (screen.orientation && screen.orientation.unlock) {
+      screen.orientation.unlock();
+    }
+  } catch (e) {}
+}
+
+    function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+async function toggleFullscreen() {
+  try {
+    if (!isFullscreen()) {
+      // Prefer fullscreen on the wrapper (keeps your UI), fallback to video
+      if (videoWrap.requestFullscreen) await videoWrap.requestFullscreen();
+      else if (videoWrap.webkitRequestFullscreen) videoWrap.webkitRequestFullscreen();
+      else if (sceneVideo.requestFullscreen) await sceneVideo.requestFullscreen();
+      else if (sceneVideo.webkitEnterFullscreen) sceneVideo.webkitEnterFullscreen();
+
+      // Try to lock landscape AFTER fullscreen starts
+      setTimeout(lockLandscapeIfPossible, 250);
+
+    } else {
+      await unlockOrientationIfPossible();
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  } catch (e) {
+    // silent
+  }
+}
+
+function syncFullscreenUI() {
+  const on = isFullscreen();
+  fsText.textContent = on ? "Exit" : "Fullscreen";
+  fsIcon.textContent = on ? "⤫" : "⛶";
+
+  // Auto lock/unlock when fullscreen changes (Android)
+  if (on) setTimeout(lockLandscapeIfPossible, 250);
+  else unlockOrientationIfPossible();
+}
+
+document.addEventListener("fullscreenchange", syncFullscreenUI);
+document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+// iPhone video fullscreen events (some cases)
+sceneVideo.addEventListener("webkitbeginfullscreen", syncFullscreenUI);
+sceneVideo.addEventListener("webkitendfullscreen", syncFullscreenUI);
+
+
+    
+
+    fullscreenBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleFullscreen();
+    });
+
+    document.addEventListener("fullscreenchange", syncFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+    updateUI();
+    updateCounters();
+  </script>
+</body>
+</html>

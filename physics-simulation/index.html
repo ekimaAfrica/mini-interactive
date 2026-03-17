@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Granular Density – Simulation</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --ink:#130F26;
+      --blue:#007BFE;
+      --blue2:#0B67D9;
+      --card:#F0F5FD;
+      --line:rgba(19,15,38,0.10);
+      --muted:rgba(19,15,38,0.62);
+      --shadow:0 18px 55px rgba(2,8,23,0.14);
+
+      --sand1: rgba(255,184,28,0.96);
+      --sand2: rgba(255,149,0,0.96);
+    }
+
+    *{ font-family:"Space Grotesk",sans-serif; }
+    .mono{ font-family:"JetBrains Mono",monospace; }
+
+    /* ===== Modal (blue, Simulation 2 vibe) ===== */
+    .backdrop{
+      background: rgba(2,8,23,0.55);
+      backdrop-filter: blur(10px);
+    }
+    .start-card{
+      width:min(860px, calc(100vw - 24px));
+      border-radius: 34px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+      background:
+        radial-gradient(650px 260px at 18% 10%, rgba(0,123,254,0.55), transparent 60%),
+        radial-gradient(700px 280px at 88% 88%, rgba(0,180,255,0.22), transparent 60%),
+        linear-gradient(180deg, rgba(12,42,120,0.98) 0%, rgba(8,18,60,0.96) 55%, rgba(8,18,60,0.92) 100%);
+    }
+    @keyframes popIn { from{transform:translateY(10px) scale(.985); opacity:0} to{transform:translateY(0) scale(1); opacity:1} }
+    .popin{ animation: popIn .22s ease-out; }
+
+    .start-icon{
+      width:86px;height:86px;border-radius:26px;
+      display:grid;place-items:center;
+      background: rgba(255,255,255,0.10);
+      border:1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    }
+
+    /* ===== App theme ===== */
+    .lab-card{
+      background:#fff;
+      border:1px solid var(--line);
+      box-shadow: 0 10px 34px rgba(2,8,23,0.08);
+    }
+    .soft{
+      background: var(--card);
+      border:1px solid var(--line);
+    }
+    .btn-primary{
+      background: var(--blue);
+      color:#fff;
+      box-shadow: 0 14px 30px rgba(0,123,254,0.22);
+      transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+    }
+    .btn-primary:hover{ filter:brightness(.98); transform: translateY(-1px); box-shadow: 0 18px 38px rgba(0,123,254,0.26); }
+    .btn-primary:active{ transform: translateY(0px); }
+    .btn-ghost{
+      background:#fff;
+      border:1px solid rgba(19,15,38,0.12);
+      color:var(--ink);
+      transition: box-shadow .15s ease, transform .15s ease;
+    }
+    .btn-ghost:hover{ box-shadow: 0 10px 26px rgba(2,8,23,.10); transform: translateY(-1px); }
+
+    /* ===== Drag elements ===== */
+    .draggable{ touch-action:none; user-select:none; cursor:grab; }
+    .draggable:active{ cursor:grabbing; }
+    .drop-glow{
+      box-shadow: 0 0 0 6px rgba(0,123,254,0.14);
+      transform: scale(1.01);
+    }
+
+    /* ===== Measuring cylinder ===== */
+    .cylinder{
+      background: linear-gradient(90deg, rgba(200,230,255,0.35) 0%, rgba(200,230,255,0.10) 50%, rgba(200,230,255,0.35) 100%);
+      border: 2.5px solid var(--blue);
+      border-radius: 0 0 14px 14px;
+      box-shadow: inset 0 2px 10px rgba(0,123,254,0.20), 0 10px 26px rgba(2,8,23,0.10);
+      overflow:hidden;
+      position:relative;
+    }
+    .mark{
+      position:absolute; left:100%; margin-left:10px;
+      font-size:11px; font-weight:800; color:rgba(19,15,38,0.55);
+    }
+    .sand-layer{
+      position:absolute; left:0; right:0; bottom:0;
+      height:0%;
+      background: linear-gradient(180deg, var(--sand1), var(--sand2));
+      box-shadow: inset 0 12px 20px rgba(0,0,0,0.12);
+      transition: height 700ms ease;
+    }
+    .sand-grain{
+      width:7px;height:7px;border-radius:999px;
+      background:#FFB81C;
+      box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2);
+      position:absolute;
+      will-change: transform, opacity;
+      opacity:.95;
+    }
+    @keyframes grainFall{
+      0%{ transform: translateY(-120px) rotate(20deg); opacity:0; }
+      20%{ opacity:1; }
+      100%{ transform: translateY(0) rotate(0deg); opacity:1; }
+    }
+
+    /* ===== Shake/compact ===== */
+    @keyframes shake {
+      0%,100%{ transform: translateX(0) }
+      25%{ transform: translateX(-7px) }
+      50%{ transform: translateX(7px) }
+      75%{ transform: translateX(-5px) }
+    }
+    .shake{ animation: shake .28s ease-in-out 3; }
+
+    /* ===== Water + rice + bubbles ===== */
+    .water{
+      position:absolute; left:0; right:0; bottom:0;
+      height:70%;
+      background: linear-gradient(180deg, rgba(77,184,255,0.95), rgba(30,136,229,0.95));
+      opacity:.65;
+    }
+    .rice-bed{
+      position:absolute; left:0; right:0; bottom:0;
+      height:0%;
+      transition: height 900ms ease;
+      display:flex; flex-wrap:wrap; justify-content:center;
+      gap:4px; padding:10px;
+    }
+    .rice-grain{
+      width:10px;height:5px;border-radius:40%;
+      background:#F5F5F5;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10);
+      opacity:.98;
+    }
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(1); opacity: 0.9; }
+      100% { transform: translateY(-90px) scale(0.35); opacity: 0; }
+    }
+    .bubble{
+      position:absolute; bottom:20%;
+      border-radius:999px;
+      background: rgba(255,255,255,0.55);
+      animation: bubbleRise 2.2s ease-out forwards;
+    }
+
+    /* ===== Digital balance ===== */
+    .balance-display{
+      background:#061021;
+      box-shadow: inset 0 2px 14px rgba(0,0,0,.6);
+    }
+    .platform{
+      background: linear-gradient(180deg, #455A64 0%, #37474F 100%);
+      border-radius: 10px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.3), 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    /* ===== Quiz ===== */
+    .option{
+      background:#fff;
+      border:1px solid rgba(19,15,38,0.14);
+      transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    }
+    .option:hover{
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(2,8,23,0.10);
+      border-color: rgba(0,123,254,0.38);
+    }
+    .option:disabled{ opacity:.8; transform:none; box-shadow:none; }
+    .correct{ border-color: rgba(22,163,74,0.55) !important; background: rgba(22,163,74,0.08) !important; }
+    .wrong{ border-color: rgba(239,68,68,0.60) !important; background: rgba(239,68,68,0.08) !important; }
+
+    /* ===== End message ===== */
+    .end-card{
+      background: var(--card);
+      border:1px solid var(--line);
+      box-shadow: 0 12px 36px rgba(2,8,23,0.10);
+    }
+  </style>
+</head>
+
+<body class="h-full overflow-auto bg-white">
+  <!-- ===== Start Simulation Modal (button like Simulation 2) ===== -->
+  <div id="startModal" class="fixed inset-0 hidden items-center justify-center z-50 backdrop">
+    <div class="start-card popin">
+      <div class="p-10 md:p-12 text-center flex flex-col items-center gap-4">
+        <div class="start-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" stroke="rgba(255,255,255,0.95)" stroke-width="1.6"/>
+            <path d="M12 2v20" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+            <path d="M3 7l9 5 9-5" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+          </svg>
+        </div>
+
+        <h1 class="text-5xl font-extrabold text-white tracking-tight">Start Simulation</h1>
+        <p class="text-white/80 font-extrabold max-w-2xl text-lg">
+          Pour dry sand, compact it, observe air spaces in water, measure constant mass, then answer the quiz.
+        </p>
+
+        <button onclick="startSimulation()" class="btn-primary px-8 py-4 rounded-2xl font-extrabold text-lg w-full max-w-xl">
+          ▶ Start Simulation
+        </button>
+
+        <div class="text-white/60 font-extrabold text-sm mt-1">
+          Tip: Follow the steps from loose packing to the final message.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== App ===== -->
+  <div class="max-w-6xl mx-auto p-4 md:p-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center soft">
+          <span class="text-2xl">🧪</span>
+        </div>
+        <div>
+          <div class="text-2xl md:text-3xl font-extrabold" style="color:var(--ink);">Granular Density Simulation</div>
+          <div class="text-sm font-extrabold" style="color:var(--muted);">Loose packing → Compacted packing → Air spaces → Constant mass → Quiz → End message</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="openStartModal()" class="btn-ghost px-4 py-2 rounded-xl font-extrabold">Start Modal</button>
+        <button id="nextBtnTop" onclick="nextScene()" class="btn-primary px-5 py-2 rounded-xl font-extrabold">Next →</button>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="soft rounded-2xl p-3 mb-6">
+      <div class="flex flex-wrap gap-2">
+        <span id="p0" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:var(--blue);color:#fff;">1) Loose</span>
+        <span id="p1" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:#fff;border:1px solid var(--line);color:var(--ink);">2) Compact</span>
+        <span id="p2" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:#fff;border:1px solid var(--line);color:var(--ink);">3) Air spaces</span>
+        <span id="p3" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:#fff;border:1px solid var(--line);color:var(--ink);">4) Constant mass</span>
+        <span id="p4" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:#fff;border:1px solid var(--line);color:var(--ink);">5) Quiz</span>
+        <span id="p5" class="px-3 py-2 rounded-full font-extrabold text-sm" style="background:#fff;border:1px solid var(--line);color:var(--ink);">6) End</span>
+      </div>
+    </div>
+
+    <!-- ===== Scene 1: Loose packing ===== -->
+    <section id="scene0" class="scene">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="lab-card rounded-2xl p-6">
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-2xl font-extrabold" style="color:var(--ink);">Pouring dry sand into a measuring cylinder</h2>
+              <p class="font-extrabold mt-1" style="color:var(--muted);">Loose packing (air gaps stay large)</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold" style="background:rgba(0,123,254,0.10);border:1px solid rgba(0,123,254,0.22);color:var(--blue2);">DRAG & DROP</span>
+          </div>
+
+          <div id="looseLab" class="relative bg-white rounded-2xl border p-6 flex items-end justify-center gap-8"
+               style="border-color:var(--line); min-height:340px;">
+            <!-- Drag sand container -->
+            <div id="sandCup" class="draggable absolute left-6 top-6 w-[120px] h-[140px] rounded-[18px] bg-white border-2 shadow-xl"
+                 style="border-color:rgba(100,116,139,0.55); transform:translate3d(0,0,0);">
+              <div class="absolute -top-[6px] left-3 right-3 h-[10px] rounded-xl bg-white border-2"
+                   style="border-color:rgba(100,116,139,0.45)"></div>
+              <div class="absolute -top-[5px] right-3 w-[24px] h-[18px] rounded-[0_16px_16px_16px] bg-white border-r-2 border-t-2"
+                   style="border-color:rgba(100,116,139,0.40)"></div>
+              <div class="absolute top-4 left-3 w-[18px] h-[102px] rounded-2xl bg-white opacity-60"></div>
+              <div class="absolute left-3 right-3 bottom-[42px] h-[62px] rounded-[12px_12px_16px_16px]"
+                   style="background:linear-gradient(180deg, var(--sand1), var(--sand2));"></div>
+              <div class="absolute left-3 right-3 bottom-3 h-7 rounded-xl bg-white border flex items-center justify-center text-[11px] font-extrabold"
+                   style="border-color:rgba(148,163,184,0.7); color:rgba(15,23,42,0.78);">
+                Dry Sand
+              </div>
+            </div>
+
+            <!-- Drop Zone -->
+            <div id="pourZone" class="absolute right-6 top-6 w-[260px] h-[90px] rounded-3xl border-2 border-dashed flex items-center justify-center text-center px-4"
+                 style="background:rgba(0,123,254,0.08); border-color:rgba(0,123,254,0.45);">
+              <div>
+                <div class="font-extrabold" style="color:var(--ink);">Drop here to pour</div>
+                <div class="text-sm font-extrabold" style="color:var(--muted);">Watch grains fall + level rise</div>
+              </div>
+            </div>
+
+            <!-- Cylinder -->
+            <div class="relative">
+              <div class="cylinder w-28 h-60">
+                <div class="mark" style="top:10px;">100 mL</div>
+                <div class="mark" style="top:25%;">75 mL</div>
+                <div class="mark" style="top:50%;">50 mL</div>
+                <div class="mark" style="top:75%;">25 mL</div>
+                <div id="sandLayerLoose" class="sand-layer"></div>
+                <div id="grainContainerLoose" class="absolute inset-0 pointer-events-none"></div>
+              </div>
+              <div id="looseBadge" class="hidden mt-4 text-center">
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-extrabold"
+                      style="background:rgba(0,123,254,0.10); border:1px solid rgba(0,123,254,0.22); color:var(--blue2);">
+                  📦 Loose packing (air gaps visible)
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-3">
+            <button class="btn-ghost px-4 py-3 rounded-xl font-extrabold w-full" onclick="resetLoose()">Reset Pour</button>
+            <button class="btn-primary px-4 py-3 rounded-xl font-extrabold w-full" onclick="nextScene()">Continue →</button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="soft rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">What to notice</h3>
+            <ul class="mt-3 space-y-2 font-extrabold" style="color:rgba(19,15,38,0.78);">
+              <li>✓ Grains settle with lots of <b>air spaces</b>.</li>
+              <li>✓ Same material can take up <b>more volume</b> when loosely packed.</li>
+              <li>✓ We’ll compact next to reduce those spaces.</li>
+            </ul>
+          </div>
+
+          <div class="lab-card rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Status</h3>
+            <div class="mt-3 bg-white rounded-xl border p-4" style="border-color:var(--line);">
+              <div class="flex justify-between font-extrabold" style="color:var(--muted);">
+                <span>Loose sand level</span>
+                <span id="looseLevelText" style="color:var(--ink);">0%</span>
+              </div>
+              <div class="mt-3 h-2 rounded-full overflow-hidden" style="background:rgba(19,15,38,0.10);">
+                <div id="looseMeter" class="h-full rounded-full" style="width:0%; background:var(--blue);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scene 2: Compact packing ===== -->
+    <section id="scene1" class="scene hidden">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="lab-card rounded-2xl p-6">
+          <h2 class="text-2xl font-extrabold" style="color:var(--ink);">Gently tapping the cylinder to compact the sand</h2>
+          <p class="font-extrabold mt-1" style="color:var(--muted);">Compacted packing (air gaps reduce → volume decreases)</p>
+
+          <div class="mt-5 bg-white rounded-2xl border p-6 flex items-end justify-center gap-10"
+               style="border-color:var(--line); min-height:340px;">
+            <div class="relative">
+              <div id="cylinderCompact" class="cylinder w-28 h-60 cursor-pointer">
+                <div class="mark" style="top:10px;">100 mL</div>
+                <div class="mark" style="top:25%;">75 mL</div>
+                <div class="mark" style="top:50%;">50 mL</div>
+                <div class="mark" style="top:75%;">25 mL</div>
+                <div id="sandLayerCompact" class="sand-layer" style="height:55%;"></div>
+              </div>
+              <div class="text-center mt-4">
+                <div id="tapHint" class="font-extrabold" style="color:var(--blue2);">👆 Tap the cylinder (or press the button)</div>
+                <div id="tapCountText" class="font-extrabold text-sm mt-1" style="color:var(--muted);">Taps: 0 / 3</div>
+              </div>
+            </div>
+
+            <div class="soft rounded-2xl p-5 w-full max-w-sm">
+              <h3 class="font-extrabold" style="color:var(--ink);">What happens when you tap?</h3>
+              <p class="font-extrabold text-sm mt-2" style="color:rgba(19,15,38,0.78);">
+                Tapping makes grains settle into gaps. The sand column gets shorter (less volume).
+              </p>
+              <div class="mt-4 bg-white rounded-xl border p-4" style="border-color:var(--line);">
+                <div class="flex justify-between font-extrabold" style="color:var(--muted);">
+                  <span>Compaction</span>
+                  <span id="compactPercent" style="color:var(--ink);">0%</span>
+                </div>
+                <div class="mt-3 h-2 rounded-full overflow-hidden" style="background:rgba(19,15,38,0.10);">
+                  <div id="compactMeter" class="h-full rounded-full" style="width:0%; background:#16a34a;"></div>
+                </div>
+              </div>
+
+              <button id="tapBtn" class="btn-primary w-full mt-4 px-4 py-3 rounded-xl font-extrabold" onclick="tapToCompact()">
+                Tap Cylinder 👆
+              </button>
+
+              <div id="compactBadge" class="hidden mt-4 text-center">
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-extrabold"
+                      style="background:rgba(22,163,74,0.10); border:1px solid rgba(22,163,74,0.22); color:#16a34a;">
+                  🗜️ Compacted packing (less air space)
+                </span>
+              </div>
+
+              <button class="btn-ghost w-full mt-3 px-4 py-3 rounded-xl font-extrabold" onclick="nextScene()">Continue →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="soft rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Key idea</h3>
+            <p class="mt-2 font-extrabold" style="color:rgba(19,15,38,0.78);">
+              <b>Same mass</b>, <b>smaller volume</b> → <b>higher density</b>.
+            </p>
+          </div>
+
+          <div class="lab-card rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Quick comparison</h3>
+            <div class="mt-3 grid grid-cols-2 gap-3">
+              <div class="bg-white rounded-xl border p-4" style="border-color:var(--line);">
+                <div class="font-extrabold" style="color:var(--muted);">Loose height</div>
+                <div class="text-2xl font-extrabold" style="color:var(--ink);">55%</div>
+              </div>
+              <div class="bg-white rounded-xl border p-4" style="border-color:var(--line);">
+                <div class="font-extrabold" style="color:var(--muted);">Compacted height</div>
+                <div id="compactHeightText" class="text-2xl font-extrabold" style="color:var(--ink);">55%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scene 3: Rice + bubbles ===== -->
+    <section id="scene2" class="scene hidden">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="lab-card rounded-2xl p-6">
+          <h2 class="text-2xl font-extrabold" style="color:var(--ink);">Rice grains poured into water with bubbles escaping</h2>
+          <p class="font-extrabold mt-1" style="color:var(--muted);">Air spaces: trapped air escapes as bubbles</p>
+
+          <div id="riceLab" class="relative bg-white rounded-2xl border p-6 flex items-end justify-center gap-10"
+               style="border-color:var(--line); min-height:340px;">
+            <div id="riceCup" class="draggable absolute left-6 top-6 w-[120px] h-[140px] rounded-[18px] bg-white border-2 shadow-xl"
+                 style="border-color:rgba(100,116,139,0.55); transform:translate3d(0,0,0);">
+              <div class="absolute -top-[6px] left-3 right-3 h-[10px] rounded-xl bg-white border-2"
+                   style="border-color:rgba(100,116,139,0.45)"></div>
+              <div class="absolute -top-[5px] right-3 w-[24px] h-[18px] rounded-[0_16px_16px_16px] bg-white border-r-2 border-t-2"
+                   style="border-color:rgba(100,116,139,0.40)"></div>
+              <div class="absolute top-4 left-3 w-[18px] h-[102px] rounded-2xl bg-white opacity-60"></div>
+              <div class="absolute left-3 right-3 bottom-[42px] h-[62px] rounded-[12px_12px_16px_16px]"
+                   style="background:linear-gradient(180deg, rgba(245,245,245,0.98), rgba(225,225,225,0.98));"></div>
+              <div class="absolute left-3 right-3 bottom-3 h-7 rounded-xl bg-white border flex items-center justify-center text-[11px] font-extrabold"
+                   style="border-color:rgba(148,163,184,0.7); color:rgba(15,23,42,0.78);">
+                Rice
+              </div>
+            </div>
+
+            <div id="ricePourZone" class="absolute right-6 top-6 w-[260px] h-[90px] rounded-3xl border-2 border-dashed flex items-center justify-center text-center px-4"
+                 style="background:rgba(0,123,254,0.08); border-color:rgba(0,123,254,0.45);">
+              <div>
+                <div class="font-extrabold" style="color:var(--ink);">Drop here to pour</div>
+                <div class="text-sm font-extrabold" style="color:var(--muted);">Bubbles show trapped air</div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <div class="cylinder w-32 h-60">
+                <div class="water"></div>
+                <div id="bubbleBox" class="absolute inset-0 pointer-events-none"></div>
+                <div id="riceBed" class="rice-bed"></div>
+              </div>
+              <div id="airBadge" class="hidden mt-4 text-center">
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-extrabold"
+                      style="background:rgba(0,123,254,0.10); border:1px solid rgba(0,123,254,0.22); color:var(--blue2);">
+                  🫧 Air escaping from spaces between grains
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-3">
+            <button class="btn-ghost px-4 py-3 rounded-xl font-extrabold w-full" onclick="resetRice()">Reset</button>
+            <button class="btn-primary px-4 py-3 rounded-xl font-extrabold w-full" onclick="nextScene()">Continue →</button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="soft rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Why bubbles appear</h3>
+            <p class="mt-2 font-extrabold" style="color:rgba(19,15,38,0.78);">
+              Water pushes out <b>air trapped</b> between grains. Those air pockets escape upward as bubbles.
+            </p>
+          </div>
+
+          <div class="lab-card rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Status</h3>
+            <div class="mt-3 bg-white rounded-xl border p-4" style="border-color:var(--line);">
+              <div class="flex justify-between font-extrabold" style="color:var(--muted);">
+                <span>Rice poured</span>
+                <span id="riceStatus" style="color:var(--ink);">No</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scene 4: Constant mass (drag actual samples to each balance) ===== -->
+    <section id="scene3" class="scene hidden">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="lab-card rounded-2xl p-6">
+          <h2 class="text-2xl font-extrabold" style="color:var(--ink);">A digital balance measuring the mass of granules</h2>
+          <p class="font-extrabold mt-1" style="color:var(--muted);">Drag samples onto each balance to measure (mass stays constant)</p>
+
+          <div id="massLab" class="mt-5 bg-white rounded-2xl border p-6" style="border-color:var(--line);">
+            <!-- Samples -->
+            <div class="flex flex-wrap gap-3 mb-6">
+              <div id="sampleLoose" class="draggable rounded-2xl border px-4 py-3 font-extrabold bg-white shadow-sm"
+                   style="border-color:rgba(148,163,184,0.6);">
+                🟠 Loose Sand Sample
+              </div>
+              <div id="sampleCompact" class="draggable rounded-2xl border px-4 py-3 font-extrabold bg-white shadow-sm"
+                   style="border-color:rgba(148,163,184,0.6);">
+                🟠 Compacted Sand Sample
+              </div>
+              <div class="text-sm font-extrabold self-center" style="color:var(--muted);">
+                Drag each sample to its matching scale.
+              </div>
+            </div>
+
+            <!-- Balances -->
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="text-center">
+                <div class="balance-display rounded-xl p-4 border-2" style="border-color:rgba(255,255,255,0.08);">
+                  <div class="text-yellow-300 text-xs font-extrabold tracking-widest mb-1">LOOSE MASS</div>
+                  <div id="massLoose" class="text-yellow-300 text-3xl font-bold mono">--.- g</div>
+                </div>
+
+                <div id="dropLoose" class="mt-3 platform w-56 h-12 mx-auto flex items-center justify-center rounded-2xl border-2 border-dashed"
+                     style="border-color:rgba(0,123,254,0.35); background:rgba(0,123,254,0.06);">
+                  <span class="font-extrabold" style="color:rgba(19,15,38,0.72);">Drop Loose Sample Here</span>
+                </div>
+
+                <div id="placedLoose" class="hidden mt-3 soft rounded-2xl p-4 font-extrabold" style="color:rgba(19,15,38,0.78);">
+                  ✅ Sample placed on scale
+                </div>
+              </div>
+
+              <div class="text-center">
+                <div class="balance-display rounded-xl p-4 border-2" style="border-color:rgba(255,255,255,0.08);">
+                  <div class="text-yellow-300 text-xs font-extrabold tracking-widest mb-1">COMPACT MASS</div>
+                  <div id="massCompact" class="text-yellow-300 text-3xl font-bold mono">--.- g</div>
+                </div>
+
+                <div id="dropCompact" class="mt-3 platform w-56 h-12 mx-auto flex items-center justify-center rounded-2xl border-2 border-dashed"
+                     style="border-color:rgba(0,123,254,0.35); background:rgba(0,123,254,0.06);">
+                  <span class="font-extrabold" style="color:rgba(19,15,38,0.72);">Drop Compacted Sample Here</span>
+                </div>
+
+                <div id="placedCompact" class="hidden mt-3 soft rounded-2xl p-4 font-extrabold" style="color:rgba(19,15,38,0.78);">
+                  ✅ Sample placed on scale
+                </div>
+              </div>
+            </div>
+
+            <div id="massNote" class="hidden mt-6 soft rounded-2xl p-5">
+              <div class="flex items-start gap-3">
+                <div class="text-3xl">⚖️</div>
+                <div>
+                  <div class="text-lg font-extrabold" style="color:var(--ink);">Constant mass</div>
+                  <div class="font-extrabold mt-1" style="color:rgba(19,15,38,0.78);">
+                    Both samples show the <b>same mass</b>. Packing changes <b>volume</b>, not the amount of material.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 flex gap-3">
+              <button class="btn-ghost w-full px-4 py-3 rounded-xl font-extrabold" onclick="resetMass()">Reset Samples</button>
+              <button class="btn-primary w-full px-4 py-3 rounded-xl font-extrabold" onclick="nextScene()">Continue →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="soft rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Try it</h3>
+            <p class="mt-2 font-extrabold" style="color:rgba(19,15,38,0.78);">
+              Place both samples on their scales. When both are measured, a note will appear explaining why mass stays the same.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scene 5: Quiz (multiple choice) ===== -->
+    <section id="scene4" class="scene hidden">
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="lab-card rounded-2xl p-6">
+          <h2 class="text-2xl font-extrabold" style="color:var(--ink);">Questions (Multiple Choice)</h2>
+          <p class="font-extrabold mt-1" style="color:var(--muted);">Answer to complete the simulation</p>
+
+          <div id="quizWrap" class="mt-5 space-y-4"></div>
+
+          <div id="quizFooter" class="mt-6 flex gap-3">
+            <button class="btn-ghost w-full px-4 py-3 rounded-xl font-extrabold" onclick="resetQuiz()">Reset Quiz</button>
+            <button id="finishBtn" class="btn-primary w-full px-4 py-3 rounded-xl font-extrabold" onclick="finishSimulation()" disabled style="opacity:.65;">
+              Finish Simulation →
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="soft rounded-2xl p-6">
+            <h3 class="text-lg font-extrabold" style="color:var(--ink);">Hint</h3>
+            <ul class="mt-3 space-y-2 font-extrabold" style="color:rgba(19,15,38,0.78);">
+              <li>✓ Loose vs compact: think <b>volume</b>.</li>
+              <li>✓ Bubbles: think <b>air spaces</b>.</li>
+              <li>✓ Mass constant: think <b>same amount of material</b>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Scene 6: End message ===== -->
+    <section id="scene5" class="scene hidden">
+      <div class="end-card rounded-3xl p-8 md:p-10">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div>
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-extrabold"
+                 style="background:rgba(0,123,254,0.10); border:1px solid rgba(0,123,254,0.22); color:var(--blue2);">
+              ✅ Simulation Complete
+            </div>
+            <h2 class="text-3xl md:text-4xl font-extrabold mt-4" style="color:var(--ink);">End of Simulation</h2>
+            <p class="font-extrabold mt-3 text-lg" style="color:rgba(19,15,38,0.78);">
+              Granular density depends on how particles are packed and the air spaces between them.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <button class="btn-primary px-6 py-4 rounded-2xl font-extrabold" onclick="restartAll()">Play Again 🔄</button>
+            <button class="btn-ghost px-6 py-4 rounded-2xl font-extrabold" onclick="goTo(0)">Back to Start</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ===== Scenes / progress =====
+    let scene = 0;
+    const totalScenes = 6;
+
+    function setProgress(i){
+      for(let k=0;k<6;k++){
+        const el=document.getElementById("p"+k);
+        if(!el) continue;
+        if(k===i){
+          el.style.background="var(--blue)";
+          el.style.color="#fff";
+          el.style.border="none";
+        }else{
+          el.style.background="#fff";
+          el.style.color="var(--ink)";
+          el.style.border="1px solid var(--line)";
+        }
+      }
+    }
+
+    function goTo(i){
+      scene = Math.max(0, Math.min(totalScenes-1, i));
+      document.querySelectorAll(".scene").forEach((s,idx)=>{
+        s.classList.toggle("hidden", idx!==scene);
+      });
+      setProgress(scene);
+
+      const btn = document.getElementById("nextBtnTop");
+      btn.textContent = (scene === totalScenes-1) ? "Done" : "Next →";
+    }
+
+    function nextScene(){
+      if(scene < totalScenes-1) goTo(scene+1);
+    }
+
+    // ===== Start modal =====
+    const startModal = document.getElementById("startModal");
+    function openStartModal(){
+      startModal.classList.remove("hidden");
+      startModal.classList.add("flex");
+    }
+    function closeStartModal(){
+      startModal.classList.add("hidden");
+      startModal.classList.remove("flex");
+    }
+    function startSimulation(){
+      closeStartModal();
+      goTo(0);
+      pulseZone(document.getElementById("pourZone"));
+    }
+
+    // ===== Simple draggable helper (absolute within container) =====
+    function makeDraggable(el, container, onEnd){
+      let pid=null, start=null, origin=null;
+
+      el.addEventListener("pointerdown",(e)=>{
+        pid=e.pointerId;
+        el.setPointerCapture(pid);
+        el.style.transition="none";
+        start={x:e.clientX,y:e.clientY};
+        const r=el.getBoundingClientRect(), c=container.getBoundingClientRect();
+        origin={left:r.left-c.left, top:r.top-c.top};
+      });
+
+      window.addEventListener("pointermove",(e)=>{
+        if(pid===null || e.pointerId!==pid) return;
+        const c=container.getBoundingClientRect();
+        const dx=e.clientX-start.x, dy=e.clientY-start.y;
+        const r=el.getBoundingClientRect();
+        const maxL=c.width-r.width, maxT=c.height-r.height;
+        const left=Math.max(0,Math.min(maxL, origin.left+dx));
+        const top=Math.max(0,Math.min(maxT, origin.top+dy));
+        el.style.left=left+"px";
+        el.style.top=top+"px";
+        el.style.bottom="auto";
+      });
+
+      window.addEventListener("pointerup",(e)=>{
+        if(pid===null || e.pointerId!==pid) return;
+        try{ el.releasePointerCapture(pid);}catch{}
+        pid=null;
+        el.style.transition="left 220ms ease, top 220ms ease, transform 220ms ease";
+        onEnd && onEnd();
+      });
+    }
+
+    function rectHit(a,b){
+      return !(a.right<b.left || a.left>b.right || a.bottom<b.top || a.top>b.bottom);
+    }
+
+    function pulseZone(zone){
+      if(!zone) return;
+      zone.classList.add("drop-glow");
+      setTimeout(()=>zone.classList.remove("drop-glow"), 280);
+    }
+
+    // ===== Scene 1: Loose pour =====
+    const sandCup = document.getElementById("sandCup");
+    const pourZone = document.getElementById("pourZone");
+    const looseLab = document.getElementById("looseLab");
+    const sandLayerLoose = document.getElementById("sandLayerLoose");
+    const grainContainerLoose = document.getElementById("grainContainerLoose");
+    const looseBadge = document.getElementById("looseBadge");
+    const looseLevelText = document.getElementById("looseLevelText");
+    const looseMeter = document.getElementById("looseMeter");
+
+    let loosePoured = false;
+    const looseHeight = 55; // %
+
+    function resetLoose(){
+      loosePoured=false;
+      sandLayerLoose.style.height="0%";
+      grainContainerLoose.innerHTML="";
+      looseBadge.classList.add("hidden");
+      looseLevelText.textContent="0%";
+      looseMeter.style.width="0%";
+
+      sandCup.style.left="24px";
+      sandCup.style.top="24px";
+      sandCup.style.bottom="auto";
+      sandCup.style.transform="translate3d(0,0,0)";
+    }
+
+    makeDraggable(sandCup, looseLab, ()=>{
+      if(loosePoured) return;
+      const a = sandCup.getBoundingClientRect();
+      const b = pourZone.getBoundingClientRect();
+      const hit = rectHit(a,b);
+      if(hit) doLoosePour();
+      else snapBack(sandCup, {left:"24px", top:"24px"});
+    });
+
+    function snapBack(el, pos){
+      el.style.left=pos.left;
+      el.style.top=pos.top;
+      el.style.bottom="auto";
+      el.style.transform="translate3d(0,0,0)";
+    }
+
+    function doLoosePour(){
+      loosePoured=true;
+      pulseZone(pourZone);
+
+      grainContainerLoose.innerHTML="";
+      const grains = 34;
+      for(let i=0;i<grains;i++){
+        setTimeout(()=>{
+          const g=document.createElement("div");
+          g.className="sand-grain";
+          g.style.left=(10 + Math.random()*80)+"%";
+          g.style.top=(5 + Math.random()*30)+"%";
+          g.style.animation=`grainFall 0.9s cubic-bezier(.34,1.56,.64,1) forwards`;
+          g.style.transform=`translateY(-120px)`;
+          grainContainerLoose.appendChild(g);
+        }, i*35);
+      }
+
+      setTimeout(()=>{
+        sandLayerLoose.style.height=looseHeight+"%";
+        looseBadge.classList.remove("hidden");
+        looseLevelText.textContent=looseHeight+"%";
+        looseMeter.style.width=looseHeight+"%";
+      }, 900);
+
+      setTimeout(()=>snapBack(sandCup,{left:"24px", top:"24px"}), 1050);
+    }
+
+    // ===== Scene 2: Compact =====
+    const cylinderCompact = document.getElementById("cylinderCompact");
+    const sandLayerCompact = document.getElementById("sandLayerCompact");
+    const tapCountText = document.getElementById("tapCountText");
+    const compactPercent = document.getElementById("compactPercent");
+    const compactMeter = document.getElementById("compactMeter");
+    const compactHeightText = document.getElementById("compactHeightText");
+    const compactBadge = document.getElementById("compactBadge");
+    const tapBtn = document.getElementById("tapBtn");
+
+    let taps = 0;
+    let compactHeight = looseHeight;
+
+    cylinderCompact.addEventListener("click", tapToCompact);
+
+    function resetCompact(){
+      taps=0;
+      compactHeight=looseHeight;
+      sandLayerCompact.style.height=looseHeight+"%";
+      compactHeightText.textContent=looseHeight+"%";
+      tapCountText.textContent="Taps: 0 / 3";
+      compactPercent.textContent="0%";
+      compactMeter.style.width="0%";
+      compactBadge.classList.add("hidden");
+      tapBtn.disabled=false;
+      tapBtn.style.opacity="1";
+      tapBtn.textContent="Tap Cylinder 👆";
+    }
+
+    function tapToCompact(){
+      if(taps>=3) return;
+      taps++;
+      cylinderCompact.classList.remove("shake");
+      void cylinderCompact.offsetWidth;
+      cylinderCompact.classList.add("shake");
+
+      const targets = [looseHeight, 48, 42, 36];
+      compactHeight = targets[taps];
+
+      sandLayerCompact.style.height = compactHeight + "%";
+      compactHeightText.textContent = compactHeight + "%";
+
+      tapCountText.textContent = `Taps: ${taps} / 3`;
+      const pct = Math.round((taps/3)*100);
+      compactPercent.textContent = pct + "%";
+      compactMeter.style.width = pct + "%";
+
+      if(taps>=3){
+        compactBadge.classList.remove("hidden");
+        tapBtn.disabled=true;
+        tapBtn.style.opacity="0.75";
+        tapBtn.textContent="Compaction complete ✓";
+      }
+    }
+
+    // ===== Scene 3: Rice + bubbles =====
+    const riceCup = document.getElementById("riceCup");
+    const ricePourZone = document.getElementById("ricePourZone");
+    const riceLab = document.getElementById("riceLab");
+    const riceBed = document.getElementById("riceBed");
+    const bubbleBox = document.getElementById("bubbleBox");
+    const airBadge = document.getElementById("airBadge");
+    const riceStatus = document.getElementById("riceStatus");
+
+    let ricePoured=false;
+
+    function resetRice(){
+      ricePoured=false;
+      riceBed.innerHTML="";
+      riceBed.style.height="0%";
+      bubbleBox.innerHTML="";
+      airBadge.classList.add("hidden");
+      riceStatus.textContent="No";
+      snapBack(riceCup,{left:"24px", top:"24px"});
+    }
+
+    makeDraggable(riceCup, riceLab, ()=>{
+      if(ricePoured) return;
+      const hit = rectHit(riceCup.getBoundingClientRect(), ricePourZone.getBoundingClientRect());
+      if(hit) doRicePour();
+      else snapBack(riceCup,{left:"24px", top:"24px"});
+    });
+
+    function doRicePour(){
+      ricePoured=true;
+      pulseZone(ricePourZone);
+      riceStatus.textContent="Yes";
+
+      riceBed.innerHTML="";
+      const grains = 40;
+      for(let i=0;i<grains;i++){
+        setTimeout(()=>{
+          const r=document.createElement("div");
+          r.className="rice-grain";
+          r.style.transform=`rotate(${Math.random()*90}deg)`;
+          riceBed.appendChild(r);
+        }, i*22);
+      }
+      riceBed.style.height="26%";
+      airBadge.classList.remove("hidden");
+
+      let bursts = 0;
+      const interval = setInterval(()=>{
+        bursts++;
+        for(let i=0;i<4;i++){
+          const b=document.createElement("div");
+          b.className="bubble";
+          const s = 4 + Math.random()*10;
+          b.style.width=s+"px";
+          b.style.height=s+"px";
+          b.style.left=(15 + Math.random()*70)+"%";
+          bubbleBox.appendChild(b);
+          setTimeout(()=>b.remove(), 2300);
+        }
+        if(bursts>=8) clearInterval(interval);
+      }, 220);
+
+      setTimeout(()=>snapBack(riceCup,{left:"24px", top:"24px"}), 700);
+    }
+
+    // ===== Scene 4: Constant mass drag samples to balances =====
+    const massLab = document.getElementById("massLab");
+    const sampleLoose = document.getElementById("sampleLoose");
+    const sampleCompact = document.getElementById("sampleCompact");
+    const dropLoose = document.getElementById("dropLoose");
+    const dropCompact = document.getElementById("dropCompact");
+    const placedLoose = document.getElementById("placedLoose");
+    const placedCompact = document.getElementById("placedCompact");
+    const massLoose = document.getElementById("massLoose");
+    const massCompact = document.getElementById("massCompact");
+    const massNote = document.getElementById("massNote");
+
+    let placed = { loose:false, compact:false };
+    const MASS_VALUE = 150.0;
+
+    function resetMass(){
+      placed = { loose:false, compact:false };
+      placedLoose.classList.add("hidden");
+      placedCompact.classList.add("hidden");
+      massNote.classList.add("hidden");
+      massLoose.textContent="--.- g";
+      massCompact.textContent="--.- g";
+
+      // return samples to the top row area by removing absolute positioning
+      [sampleLoose, sampleCompact].forEach(s=>{
+        s.style.position="static";
+        s.style.left="auto"; s.style.top="auto"; s.style.bottom="auto";
+        s.style.transform="translate3d(0,0,0)";
+      });
+    }
+
+    function animateMass(targetEl){
+      let w=0;
+      const tick=setInterval(()=>{
+        w += 12.5;
+        if(w>=MASS_VALUE){
+          w=MASS_VALUE;
+          clearInterval(tick);
+          checkMassComplete();
+        }
+        targetEl.textContent = w.toFixed(1) + " g";
+      }, 80);
+    }
+
+    function checkMassComplete(){
+      if(placed.loose && placed.compact){
+        massNote.classList.remove("hidden");
+      }
+    }
+
+    // make samples draggable inside massLab area (set to relative anchors)
+    massLab.style.position = "relative";
+
+    function makeSampleDraggable(sampleEl, containerEl, onDrop){
+      let pid=null, start=null, origin=null;
+
+      sampleEl.addEventListener("pointerdown",(e)=>{
+        pid=e.pointerId;
+        sampleEl.setPointerCapture(pid);
+
+        // switch to absolute positioning inside container
+        const r=sampleEl.getBoundingClientRect();
+        const c=containerEl.getBoundingClientRect();
+
+        const curLeft=r.left-c.left;
+        const curTop=r.top-c.top;
+
+        sampleEl.style.position="absolute";
+        sampleEl.style.left=curLeft+"px";
+        sampleEl.style.top=curTop+"px";
+
+        sampleEl.style.transition="none";
+        start={x:e.clientX,y:e.clientY};
+        origin={left:curLeft, top:curTop};
+      });
+
+      window.addEventListener("pointermove",(e)=>{
+        if(pid===null || e.pointerId!==pid) return;
+        const c=containerEl.getBoundingClientRect();
+        const dx=e.clientX-start.x, dy=e.clientY-start.y;
+
+        const r=sampleEl.getBoundingClientRect();
+        const maxL=c.width-r.width, maxT=c.height-r.height;
+
+        const left=Math.max(0,Math.min(maxL, origin.left+dx));
+        const top=Math.max(0,Math.min(maxT, origin.top+dy));
+
+        sampleEl.style.left=left+"px";
+        sampleEl.style.top=top+"px";
+      });
+
+      window.addEventListener("pointerup",(e)=>{
+        if(pid===null || e.pointerId!==pid) return;
+        try{ sampleEl.releasePointerCapture(pid);}catch{}
+        pid=null;
+
+        sampleEl.style.transition="left 220ms ease, top 220ms ease, transform 220ms ease";
+        onDrop && onDrop(sampleEl);
+      });
+    }
+
+    function snapSampleToZone(sampleEl, zoneEl){
+      const c = massLab.getBoundingClientRect();
+      const z = zoneEl.getBoundingClientRect();
+
+      const left = (z.left - c.left) + (z.width/2) - (sampleEl.getBoundingClientRect().width/2);
+      const top  = (z.top  - c.top)  + 6;
+
+      sampleEl.style.left = left + "px";
+      sampleEl.style.top  = top + "px";
+    }
+
+    makeSampleDraggable(sampleLoose, massLab, (el)=>{
+      const hit = rectHit(el.getBoundingClientRect(), dropLoose.getBoundingClientRect());
+      if(hit && !placed.loose){
+        pulseZone(dropLoose);
+        snapSampleToZone(el, dropLoose);
+        placed.loose=true;
+        placedLoose.classList.remove("hidden");
+        animateMass(massLoose);
+      }else{
+        // put it back near start row
+        el.style.left="24px";
+        el.style.top="12px";
+      }
+    });
+
+    makeSampleDraggable(sampleCompact, massLab, (el)=>{
+      const hit = rectHit(el.getBoundingClientRect(), dropCompact.getBoundingClientRect());
+      if(hit && !placed.compact){
+        pulseZone(dropCompact);
+        snapSampleToZone(el, dropCompact);
+        placed.compact=true;
+        placedCompact.classList.remove("hidden");
+        animateMass(massCompact);
+      }else{
+        el.style.left="260px";
+        el.style.top="12px";
+      }
+    });
+
+    // ===== Scene 5: Quiz multiple choice =====
+    const quizWrap = document.getElementById("quizWrap");
+    const finishBtn = document.getElementById("finishBtn");
+
+    const quiz = [
+      {
+        q: "What difference did you observe between loose and compacted granules?",
+        options: [
+          "The mass changed",
+          "The volume changed (compacted took less space)",
+          "The granules dissolved",
+          "The color permanently changed"
+        ],
+        correct: 1,
+        explanation: "Compacting reduces air gaps, so the volume decreases."
+      },
+      {
+        q: "Why did air bubbles appear when granules were poured into water?",
+        options: [
+          "Granules create gas",
+          "Water boiled",
+          "Air trapped between grains escaped as bubbles",
+          "A chemical reaction made bubbles"
+        ],
+        correct: 2,
+        explanation: "Air in the spaces between grains rises out as bubbles."
+      },
+      {
+        q: "Why does the mass remain the same even when the volume changes?",
+        options: [
+          "Mass depends on shape",
+          "Only the arrangement changed, not the amount of material",
+          "The scale resets automatically",
+          "Mass disappears when compacted"
+        ],
+        correct: 1,
+        explanation: "Compacting changes spacing, not the amount of matter."
+      }
+    ];
+
+    let quizState = {
+      answered: [null,null,null],
+      score: 0
+    };
+
+    function renderQuiz(){
+      quizWrap.innerHTML = "";
+      quiz.forEach((item, idx)=>{
+        const card = document.createElement("div");
+        card.className = "soft rounded-2xl p-5";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold tracking-widest" style="color:rgba(19,15,38,0.55);">QUESTION ${idx+1}</div>
+              <div class="text-lg font-extrabold mt-2" style="color:var(--ink);">${item.q}</div>
+            </div>
+            <div class="px-3 py-1 rounded-full text-xs font-extrabold"
+                 style="background:rgba(0,123,254,0.10); border:1px solid rgba(0,123,254,0.22); color:var(--blue2);">
+              MCQ
+            </div>
+          </div>
+          <div class="mt-4 grid gap-3" id="opts-${idx}"></div>
+          <div id="fb-${idx}" class="hidden mt-4 rounded-xl border px-4 py-3 font-extrabold"></div>
+        `;
+        quizWrap.appendChild(card);
+
+        const opts = card.querySelector("#opts-"+idx);
+        item.options.forEach((opt, i)=>{
+          const btn = document.createElement("button");
+          btn.className = "option rounded-xl px-4 py-4 text-left font-extrabold";
+          btn.innerHTML = `
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full mr-3 font-extrabold"
+                  style="background:rgba(19,15,38,0.08); color:rgba(19,15,38,0.75);">${String.fromCharCode(65+i)}</span>
+            <span style="color:rgba(19,15,38,0.82);">${opt}</span>
+          `;
+          btn.onclick = ()=>answer(idx, i);
+          opts.appendChild(btn);
+        });
+      });
+
+      updateFinishState();
+    }
+
+    function answer(qIdx, choiceIdx){
+      if(quizState.answered[qIdx] !== null) return; // lock after answer
+      quizState.answered[qIdx] = choiceIdx;
+
+      const item = quiz[qIdx];
+      const correct = item.correct;
+
+      const card = quizWrap.children[qIdx];
+      const btns = card.querySelectorAll("button.option");
+      btns.forEach((b,i)=>{
+        b.disabled = true;
+        if(i === correct) b.classList.add("correct");
+        if(i === choiceIdx && choiceIdx !== correct) b.classList.add("wrong");
+      });
+
+      const fb = card.querySelector("#fb-"+qIdx);
+      fb.classList.remove("hidden");
+
+      if(choiceIdx === correct){
+        fb.style.borderColor = "rgba(22,163,74,0.35)";
+        fb.style.background = "rgba(22,163,74,0.08)";
+        fb.style.color = "#166534";
+        fb.innerHTML = `✅ Correct: ${item.explanation}`;
+        quizState.score += 1;
+      }else{
+        fb.style.borderColor = "rgba(239,68,68,0.35)";
+        fb.style.background = "rgba(239,68,68,0.08)";
+        fb.style.color = "#991b1b";
+        fb.innerHTML = `❌ ${item.explanation}`;
+      }
+
+      updateFinishState();
+    }
+
+    function updateFinishState(){
+      const allAnswered = quizState.answered.every(v => v !== null);
+      finishBtn.disabled = !allAnswered;
+      finishBtn.style.opacity = allAnswered ? "1" : ".65";
+    }
+
+    function resetQuiz(){
+      quizState = { answered:[null,null,null], score:0 };
+      renderQuiz();
+    }
+
+    function finishSimulation(){
+      goTo(5);
+    }
+
+    // ===== Restart all =====
+    function restartAll(){
+      resetLoose();
+      resetCompact();
+      resetRice();
+      resetMass();
+      resetQuiz();
+      goTo(0);
+      openStartModal();
+    }
+
+    // ===== Init =====
+    goTo(0);
+    resetLoose();
+    resetCompact();
+    resetRice();
+    resetMass();
+    renderQuiz();
+    openStartModal();
+  </script>
+</body>
+</html>

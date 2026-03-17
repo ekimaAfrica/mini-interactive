@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Understanding Science in Daily Life</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+    * { font-family: 'Nunito', sans-serif; }
+    body { box-sizing: border-box; }
+
+    /* Observe banner */
+    @keyframes observePop { 0%{transform:translateY(-10px) scale(.98);opacity:0} 100%{transform:translateY(0) scale(1);opacity:1} }
+    .observe-pop { animation: observePop .28s ease-out; }
+    .soft-ring {
+      box-shadow: 0 12px 30px rgba(0,0,0,.12), 0 0 0 1px rgba(255,255,255,.35) inset;
+    }
+    .observe-solid { background:#0B5DBB; } /* no gradient */
+    input[type="radio"] { accent-color:#007BFE; }
+
+    /* Video */
+    .scene-video {
+      width:100%;
+      height:100%;
+      object-fit:cover; /* change to contain if needed */
+      background:#000;
+      border-radius: 1rem;
+    }
+    video::-webkit-media-controls { display:none !important; }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+    }
+
+      /* Fullscreen sizing: remove rounding so it fills cleanly */
+  .video-wrap:fullscreen,
+  .video-wrap:-webkit-full-screen {
+    background: #000;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  .video-wrap:fullscreen .scene-video,
+  .video-wrap:-webkit-full-screen .scene-video {
+    border-radius: 0 !important;
+  }
+
+  /* Small fullscreen button */
+  .fs-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 9999px;
+    background: rgba(0,0,0,.55);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    border: 1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(6px);
+  }
+  .fs-btn:hover { background: rgba(0,0,0,.7); }
+  
+  </style>
+</head>
+
+<body class="h-full bg-white">
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="app" class="h-full w-full flex flex-col overflow-auto">
+
+    <!-- ✅ START SCREEN (UNCHANGED from your Activity 1.1 code) -->
+    <div id="startScreen" class="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-50 via-white to-orange-50">
+      <div class="text-center max-w-2xl w-full">
+        <div class="mb-8">
+          <div class="inline-block relative">
+            <svg width="140" height="140" viewBox="0 0 150 150" class="mx-auto animate-bounce">
+              <circle cx="75" cy="75" r="70" fill="#007BFE" opacity="0.1" />
+              <circle cx="75" cy="75" r="55" fill="#FE9900" opacity="0.2" />
+              <circle cx="75" cy="75" r="40" fill="#007BFE" />
+              <circle cx="75" cy="75" r="25" fill="#FE9900" />
+              <text x="75" y="85" text-anchor="middle" fill="white" font-size="32" font-weight="bold">🔬</text>
+            </svg>
+          </div>
+        </div>
+
+        <h1 id="mainTitle" class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-3 leading-tight">
+          Understanding Science in Daily Life
+        </h1>
+        <p class="text-lg text-[#007BFE] font-semibold mb-8">Activity 1.1 - Interactive Scene Experience</p>
+
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8 text-left border-t-4 border-[#007BFE]">
+          <p class="text-gray-700 text-base leading-relaxed mb-6 font-medium">
+            Discover how science and physics are present all around you! Watch 5 scenes and answer a question after each.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="flex items-center gap-3 p-2">
+              <span class="text-2xl">💧</span>
+              <span class="text-gray-700"><strong>Water Droplets</strong><br><span class="text-sm text-gray-500">Motion & Gravity</span></span>
+            </div>
+            <div class="flex items-center gap-3 p-2">
+              <span class="text-2xl">☕</span>
+              <span class="text-gray-700"><strong>Kettle Heating</strong><br><span class="text-sm text-gray-500">Heat & Energy</span></span>
+            </div>
+            <div class="flex items-center gap-3 p-2">
+              <span class="text-2xl">🚗</span>
+              <span class="text-gray-700"><strong>Moving Car</strong><br><span class="text-sm text-gray-500">Motion & Forces</span></span>
+            </div>
+            <div class="flex items-center gap-3 p-2">
+              <span class="text-2xl">🔢</span>
+              <span class="text-gray-700"><strong>Calculator</strong><br><span class="text-sm text-gray-500">Electric Circuits</span></span>
+            </div>
+            <div class="flex items-center gap-3 p-2">
+              <span class="text-2xl">⚡🌈</span>
+              <span class="text-gray-700"><strong>Lightning & Rainbow</strong><br><span class="text-sm text-gray-500">Light & Refraction</span></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-2">
+            <span class="px-3 py-1 bg-blue-100 text-[#007BFE] font-bold rounded-full text-xs">🎥 WEBM</span>
+            <span class="px-3 py-1 bg-orange-100 text-[#FE9900] font-bold rounded-full text-xs">🧠 SCENE MCQ</span>
+            <span class="px-3 py-1 bg-blue-100 text-[#007BFE] font-bold rounded-full text-xs">📊 REPORT</span>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-blue-50 to-orange-50 border-2 border-[#007BFE] rounded-xl p-5 mb-8 shadow-md">
+          <div class="space-y-2">
+            <p class="text-sm text-gray-700"><strong>⏱️ Flow:</strong> Watch a scene → answer → auto next</p>
+            <p class="text-sm text-gray-700"><strong>📊 Assessment:</strong> 5 multiple-choice questions (one per scene)</p>
+            <p class="text-sm text-gray-700"><strong>🎉 Bonus:</strong> Confetti if you score all correct</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button id="startBtn"
+            class="px-10 py-4 bg-[#007BFE] text-white font-bold rounded-full text-lg hover:bg-[#0066CC] transition-all transform hover:scale-105 shadow-lg hover:shadow-2xl flex items-center justify-center gap-2 w-full sm:w-auto">
+            <span>▶</span><span>Start Activity</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ SCENE PLAYER (Activity 2 style) -->
+    <div id="scenePlayer" class="flex-1 flex flex-col hidden">
+      <div class="flex-1 bg-gradient-to-br from-blue-100 to-blue-50 overflow-hidden relative">
+
+        <!-- Top pill (replaces old title) -->
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-white px-4 py-2 rounded-full shadow-lg text-sm font-bold text-gray-700 z-20">
+          <span id="sceneCounter">Watch carefully • Scene 1 of 5</span>
+        </div>
+
+        <div class="h-full w-full flex flex-col lg:flex-row gap-4 p-4 pt-16">
+          <!-- LEFT: Video -->
+          <div class="flex-1 bg-white/60 rounded-2xl shadow-inner overflow-hidden relative p-3">
+
+            <!-- Observe banner (shows after watch delay, stays) -->
+            <div id="observeBanner" class="hidden absolute top-3 left-3 right-3 z-10">
+              <div id="observeCard" class="observe-pop soft-ring rounded-2xl overflow-hidden border border-white/60">
+                <div class="px-4 py-3 flex items-center gap-3 observe-solid">
+                  <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white text-xl"
+                       style="backdrop-filter: blur(6px);">👀</div>
+                  <div>
+                    <p class="text-white font-extrabold leading-tight text-lg">What did you observe?</p>
+                    <p class="text-white/90 text-xs font-bold">Answer the question based on what you observed.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="videoWrap" class="video-wrap w-full h-full rounded-2xl overflow-hidden relative">
+              <video id="sceneVideo" class="scene-video" autoplay muted playsinline loop preload="auto"></video>
+            
+              <!-- Fullscreen toggle -->
+              <button id="fullscreenBtn" type="button" class="fs-btn">
+                <span id="fsIcon">⛶</span>
+                <span id="fsText">Fullscreen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT: MCQ -->
+          <div class="w-full lg:w-[420px] flex flex-col gap-4">
+            <div id="mcqPanel" class="hidden bg-white rounded-2xl shadow-2xl p-5 border-l-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="mcqTitle" class="text-lg font-extrabold text-gray-900">Scene Question</p>
+                  <p class="text-xs font-bold text-gray-500 mt-0.5">Select one answer</p>
+                </div>
+                <span id="mcqStatus" class="px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-700">Not answered</span>
+              </div>
+
+              <p id="mcqQuestion" class="text-gray-800 mt-3 font-semibold leading-snug"></p>
+              <div id="mcqOptions" class="mt-4 space-y-2"></div>
+
+              <div class="mt-4 flex items-center gap-3">
+                <button id="mcqSubmitBtn"
+                  class="flex-1 px-4 py-2.5 bg-[#007BFE] text-white font-bold rounded-full hover:bg-[#0066CC] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled>
+                  Save Answer
+                </button>
+              </div>
+
+              <p id="mcqHint" class="text-xs text-gray-500 mt-3"></p>
+            </div>
+
+            <div id="waitingHint" class="bg-white/80 rounded-2xl shadow-inner p-4 text-center text-sm text-gray-600 font-semibold">
+              Watch the scene… Questions will appear shortly.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="bg-gray-100 p-4 border-t border-gray-200">
+        <div class="max-w-3xl mx-auto">
+          <div class="flex items-center justify-center gap-4 mb-2">
+            <button id="backBtn" class="px-6 py-2 bg-white text-gray-700 font-bold rounded-full border-2 border-gray-300 hover:border-[#007BFE] transition-all">
+              ◀ Back
+            </button>
+
+            <span id="sceneIndicator" class="text-sm font-bold text-gray-700"></span>
+
+            <button id="nextBtn"
+              class="px-6 py-2 bg-[#007BFE] text-white font-bold rounded-full hover:bg-[#0066CC] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled>
+              Next ▶
+            </button>
+          </div>
+          <p class="text-center text-xs text-gray-500">You must answer the question to continue (auto-next after saving).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ REPORT -->
+    <div id="reportScreen" class="flex-1 hidden overflow-auto bg-gradient-to-br from-blue-50 to-orange-50">
+      <div class="bg-[#007BFE] text-white p-6 text-center shadow-lg">
+        <h2 class="text-3xl font-extrabold">Assessment Report</h2>
+        <p class="text-blue-100 mt-2">Summary of your answers</p>
+      </div>
+
+      <div class="max-w-3xl mx-auto w-full p-6 space-y-4">
+        <div class="bg-white rounded-2xl shadow-lg p-5 border-l-4 border-[#007BFE]">
+          <div class="flex items-center justify-between gap-3">
+            <p class="font-extrabold text-gray-900">Your Score</p>
+            <span id="scoreBadge" class="px-3 py-1 rounded-full text-sm font-extrabold bg-blue-100 text-[#007BFE]">0 / 5</span>
+          </div>
+          <p id="scoreText" class="text-gray-600 mt-2 text-sm"></p>
+        </div>
+
+        <div id="reportList" class="space-y-4"></div>
+
+        <div class="flex flex-col sm:flex-row gap-4 pt-2 pb-8">
+          <button id="restartActivityBtn" class="flex-1 px-6 py-3 bg-[#FE9900] text-white font-bold rounded-full hover:bg-[#E58A00] transition-colors">
+            🔁 Start Over
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* Element SDK config */
+    const defaultConfig = {
+      main_title: 'Understanding Science in Daily Life',
+      closing_message: '"Wherever you look, Science and Physics are at work."'
+    };
+    let config = { ...defaultConfig };
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => { config = { ...defaultConfig, ...newConfig }; updateUI(); },
+        mapToCapabilities: () => ({ recolorables: [], borderables: [], fontEditable: undefined, fontSizeable: undefined }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['main_title', cfg.main_title || defaultConfig.main_title],
+          ['closing_message', cfg.closing_message || defaultConfig.closing_message]
+        ])
+      });
+    }
+    function updateUI() {
+      const mainTitle = document.getElementById('mainTitle');
+      if (mainTitle) mainTitle.textContent = config.main_title || defaultConfig.main_title;
+    }
+
+    const WATCH_DELAY_MS = 5000;
+    const totalScenes = 5;
+
+    /* ✅ Small/fast placeholder WEBMs (replace with your own later) */
+    const sceneVideos = [
+      { src: "./videos/raindrop.webm", type: "video/webm" },
+      { src: "./videos/kettle.webm", type: "video/webm" },
+      { src: "./videos/car.webm", type: "video/webm" },
+      { src: "./videos/calcul.webm", type: "video/webm" },
+      { src: "./videos/rain.webm", type: "video/webm" },
+    ];
+
+    /* ✅ One MCQ per scene (Activity 2 style) */
+    const sceneData = [
+      { name:"Water Droplets", color:"#007BFE", mcq:{
+        question:"Why do water droplets move downward on the window?",
+        options:["Because gravity pulls them down.","Because light pushes them down.","Because magnets pull them down.","Because they have no mass."],
+        correctIndex:0, explanation:"Gravity pulls objects toward Earth, so droplets fall downward."
+      }},
+      { name:"Kettle Heating", color:"#FE9900", mcq:{
+        question:"When water heats and produces steam, what change is happening?",
+        options:["Liquid turns into gas (water vapor).","Gas turns into liquid.","Liquid turns into solid.","Nothing changes."],
+        correctIndex:0, explanation:"Heating causes water to change state from liquid to gas (steam)."
+      }},
+      { name:"Moving Car", color:"#007BFE", mcq:{
+        question:"What helps a car move forward?",
+        options:["A force from the engine plus friction with the road.","Only gravity pulling it forward.","Only sunlight pushing it.","It moves without any force."],
+        correctIndex:0, explanation:"The engine provides force and friction with the road allows movement."
+      }},
+      { name:"Calculator", color:"#FE9900", mcq:{
+        question:"A calculator works mainly because of…",
+        options:["Electric circuits and energy flow.","Magic inside the buttons.","Wind power only.","Water pressure in the screen."],
+        correctIndex:0, explanation:"Electric circuits allow energy to power the calculator and process inputs."
+      }},
+      { name:"Lightning & Rainbow", color:"#007BFE", mcq:{
+        question:"A rainbow forms mostly because of…",
+        options:["Light refraction and reflection in water droplets.","Sound waves in clouds.","Gravity pulling colors apart.","Heat turning air into colors."],
+        correctIndex:0, explanation:"Light bends (refracts) and reflects in water droplets, separating colors."
+      }},
+    ];
+
+    const answers = Array.from({ length: totalScenes }, () => ({ selectedIndex:null, isCorrect:null }));
+
+    /* DOM */
+    const startScreen = document.getElementById("startScreen");
+    const scenePlayer = document.getElementById("scenePlayer");
+    const reportScreen = document.getElementById("reportScreen");
+
+    const sceneCounter = document.getElementById("sceneCounter");
+    const sceneIndicator = document.getElementById("sceneIndicator");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const observeBanner = document.getElementById("observeBanner");
+    const waitingHint = document.getElementById("waitingHint");
+
+    const mcqPanel = document.getElementById("mcqPanel");
+    const mcqTitle = document.getElementById("mcqTitle");
+    const mcqQuestion = document.getElementById("mcqQuestion");
+    const mcqOptions = document.getElementById("mcqOptions");
+    const mcqSubmitBtn = document.getElementById("mcqSubmitBtn");
+    const mcqHint = document.getElementById("mcqHint");
+    const mcqStatus = document.getElementById("mcqStatus");
+
+    const sceneVideo = document.getElementById("sceneVideo");
+
+    const reportList = document.getElementById("reportList");
+    const scoreBadge = document.getElementById("scoreBadge");
+    const scoreText = document.getElementById("scoreText");
+
+    let currentScene = 1;
+    let revealTimer = null;
+
+    function updateCounters() {
+      sceneCounter.textContent = `Watch carefully • Scene ${currentScene} of ${totalScenes}`;
+      sceneIndicator.textContent = `Scene ${currentScene} of ${totalScenes}`;
+    }
+
+    function setBorders(color) {
+      mcqPanel.style.borderLeftColor = color;
+      const observeCard = document.getElementById("observeCard");
+      if (observeCard) observeCard.style.borderLeft = `6px solid ${color}`;
+    }
+
+    function hideQA() {
+      observeBanner.classList.add("hidden");
+      mcqPanel.classList.add("hidden");
+      waitingHint.classList.remove("hidden");
+      nextBtn.disabled = true;
+    }
+
+    function setNextEnabled(sceneIdx) {
+      nextBtn.disabled = (answers[sceneIdx].selectedIndex === null);
+    }
+
+    function setMcqStatus(sceneIdx) {
+      const a = answers[sceneIdx];
+      if (a.selectedIndex === null) {
+        mcqStatus.textContent = "Not answered";
+        mcqStatus.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-gray-100 text-gray-700";
+      } else {
+        mcqStatus.textContent = "Saved ✓";
+        mcqStatus.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-700";
+      }
+    }
+
+    function loadSceneVideo(sceneIdx) {
+  const v = sceneVideos[sceneIdx];
+  if (!v) return;
+
+  // pause current
+  sceneVideo.pause();
+
+  // ✅ reset element completely so browser doesn't reuse the first clip
+  sceneVideo.removeAttribute("src");     // important
+  sceneVideo.load();                    // flush previous resource
+
+  // ✅ clear old <source> tags
+  while (sceneVideo.firstChild) sceneVideo.removeChild(sceneVideo.firstChild);
+
+  // ✅ add new source
+  const source = document.createElement("source");
+  source.src = v.src;
+  source.type = v.type || "video/webm";
+  sceneVideo.appendChild(source);
+
+  // ✅ force reload with new source
+  sceneVideo.load();
+
+  // restart
+  sceneVideo.currentTime = 0;
+
+  // play
+  const p = sceneVideo.play();
+  if (p && typeof p.catch === "function") p.catch(() => {});
+}
+
+    function renderMcq(sceneIdx) {
+      const data = sceneData[sceneIdx];
+      const a = answers[sceneIdx];
+      setBorders(data.color);
+
+      mcqTitle.textContent = `Scene ${sceneIdx + 1}: ${data.name}`;
+      mcqQuestion.textContent = data.mcq.question;
+      mcqOptions.innerHTML = "";
+
+      const groupName = `mcq_scene_${sceneIdx}`;
+
+      data.mcq.options.forEach((opt, optIndex) => {
+        const optionId = `opt_${sceneIdx}_${optIndex}`;
+        const checked = (a.selectedIndex === optIndex) ? "checked" : "";
+
+        mcqOptions.insertAdjacentHTML("beforeend", `
+          <label for="${optionId}" class="flex items-start gap-3 p-3 rounded-xl border-2 border-gray-200 hover:border-gray-300 cursor-pointer select-none">
+            <input id="${optionId}" type="radio" name="${groupName}" value="${optIndex}" class="mt-1.5" ${checked} />
+            <span class="text-gray-800 font-semibold leading-snug">${opt}</span>
+          </label>
+        `);
+      });
+
+      mcqSubmitBtn.disabled = (a.selectedIndex === null);
+      setMcqStatus(sceneIdx);
+
+      mcqHint.textContent =
+        a.selectedIndex !== null ? "You can change your selection and save again."
+        : "Select an option, then click “Save Answer”.";
+
+      mcqOptions.querySelectorAll(`input[name="${groupName}"]`).forEach((radio) => {
+        radio.addEventListener("change", (e) => {
+          answers[sceneIdx].selectedIndex = Number(e.target.value);
+          mcqSubmitBtn.disabled = false;
+          mcqHint.textContent = "Ready to save.";
+          setNextEnabled(sceneIdx);
+        });
+      });
+
+      setNextEnabled(sceneIdx);
+    }
+
+    function showQA(sceneIdx) {
+      waitingHint.classList.add("hidden");
+      mcqPanel.classList.remove("hidden");
+      observeBanner.classList.remove("hidden");
+      renderMcq(sceneIdx);
+
+      const observeCard = document.getElementById("observeCard");
+      if (observeCard) {
+        observeCard.classList.remove("observe-pop");
+        void observeCard.offsetWidth;
+        observeCard.classList.add("observe-pop");
+      }
+    }
+
+    function saveMcq(sceneIdx) {
+      const data = sceneData[sceneIdx];
+      const a = answers[sceneIdx];
+      if (a.selectedIndex === null) return;
+
+      a.isCorrect = (a.selectedIndex === data.mcq.correctIndex);
+      setMcqStatus(sceneIdx);
+      mcqHint.textContent = "✅ Saved! Moving to the next scene…";
+      setNextEnabled(sceneIdx);
+
+      setTimeout(() => goToNextScene(), 600);
+    }
+
+    function showScene(sceneNum) {
+      if (revealTimer) clearTimeout(revealTimer);
+
+      currentScene = sceneNum;
+      updateCounters();
+
+      const idx = sceneNum - 1;
+      hideQA();
+      loadSceneVideo(idx);
+
+      // If already answered (user went back), show QA instantly
+      if (answers[idx].selectedIndex !== null) {
+        showQA(idx);
+        return;
+      }
+
+      revealTimer = setTimeout(() => showQA(idx), WATCH_DELAY_MS);
+    }
+
+    function startActivity() {
+      startScreen.classList.add("hidden");
+      reportScreen.classList.add("hidden");
+      scenePlayer.classList.remove("hidden");
+      showScene(1);
+    }
+
+    function goToNextScene() {
+      if (currentScene < totalScenes) showScene(currentScene + 1);
+      else {
+        scenePlayer.classList.add("hidden");
+        reportScreen.classList.remove("hidden");
+        renderReport();
+      }
+    }
+
+    function goToPreviousScene() {
+      if (currentScene > 1) showScene(currentScene - 1);
+    }
+
+    function computeScore() {
+      return answers.reduce((acc, a) => acc + (a.isCorrect === true ? 1 : 0), 0);
+    }
+
+    /* Confetti for perfect score */
+    function celebratePerfectScore() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.style.display = "block";
+
+      const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+      resize();
+
+      const rand = (min, max) => Math.random() * (max - min) + min;
+      const pieces = Array.from({ length: 180 }, () => ({
+        x: rand(0, canvas.width),
+        y: rand(-canvas.height, 0),
+        w: rand(6, 12),
+        h: rand(8, 16),
+        vx: rand(-2.2, 2.2),
+        vy: rand(2.5, 6.5),
+        rot: rand(0, Math.PI * 2),
+        vr: rand(-0.12, 0.12),
+        color: `hsl(${Math.floor(rand(0, 360))}, 90%, 55%)`,
+        alpha: rand(0.75, 1)
+      }));
+
+      let running = true;
+      const start = performance.now();
+      const DURATION = 3200;
+
+      function draw(t) {
+        if (!running) return;
+        const elapsed = t - start;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const p of pieces) {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          if (p.x < -20) p.x = canvas.width + 20;
+          if (p.x > canvas.width + 20) p.x = -20;
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        if (elapsed < DURATION) requestAnimationFrame(draw);
+        else {
+          running = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.display = "none";
+          window.removeEventListener("resize", resize);
+        }
+      }
+
+      window.addEventListener("resize", resize);
+      requestAnimationFrame(draw);
+    }
+
+    function renderReport() {
+      const score = computeScore();
+      scoreBadge.textContent = `${score} / ${totalScenes}`;
+      scoreText.textContent = "Here is what you answered for each scene.";
+
+      if (score === totalScenes) {
+        scoreText.textContent = "Perfect score! 🎉 Amazing work — you got everything correct!";
+        celebratePerfectScore();
+      }
+
+      reportList.innerHTML = "";
+      sceneData.forEach((sd, i) => {
+        const a = answers[i];
+        const mcq = sd.mcq;
+
+        const statusBadge = a.isCorrect
+          ? `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-green-100 text-green-700">Correct</span>`
+          : `<span class="px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-700">Incorrect</span>`;
+
+        const selectedText = mcq.options[a.selectedIndex];
+        const correctText = mcq.options[mcq.correctIndex];
+
+        reportList.insertAdjacentHTML("beforeend", `
+          <div class="bg-white rounded-2xl shadow-lg p-5 border-l-4" style="border-left-color:${sd.color}">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-extrabold text-gray-900">Scene ${i+1}: ${sd.name}</p>
+                <p class="text-gray-600 text-sm mt-1">${mcq.question}</p>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="mt-4 space-y-2 text-sm">
+              <div>
+                <span class="font-bold text-gray-700">Your answer:</span>
+                <div class="text-gray-800 mt-1">${selectedText}</div>
+              </div>
+              <div>
+                <span class="font-bold text-gray-700">Correct answer:</span>
+                <div class="text-gray-800 mt-1">${correctText}</div>
+              </div>
+              <div class="mt-2 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                <p class="text-gray-700"><span class="font-extrabold">Explanation:</span> ${mcq.explanation}</p>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    function restartActivity() {
+      if (revealTimer) clearTimeout(revealTimer);
+      answers.forEach(a => { a.selectedIndex = null; a.isCorrect = null; });
+
+      // stop video
+      sceneVideo.pause();
+      sceneVideo.currentTime = 0;
+
+      // stop confetti if visible
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      canvas.style.display = "none";
+
+      reportScreen.classList.add("hidden");
+      scenePlayer.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      currentScene = 1;
+      updateCounters();
+    }
+
+    /* Events */
+    document.getElementById("startBtn").addEventListener("click", startActivity);
+    document.getElementById("backBtn").addEventListener("click", goToPreviousScene);
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const idx = currentScene - 1;
+      if (answers[idx].selectedIndex === null) return;
+      goToNextScene();
+    });
+    document.getElementById("restartActivityBtn").addEventListener("click", restartActivity);
+    mcqSubmitBtn.addEventListener("click", () => saveMcq(currentScene - 1));
+
+    // If autoplay blocks anywhere, allow click to play
+    sceneVideo.addEventListener("click", () => sceneVideo.play().catch(()=>{}));
+
+      // --- Fullscreen toggle ---
+  const videoWrap = document.getElementById("videoWrap");
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+  const fsText = document.getElementById("fsText");
+  const fsIcon = document.getElementById("fsIcon");
+
+  function isFullscreen() {
+    return document.fullscreenElement || document.webkitFullscreenElement;
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (!isFullscreen()) {
+        if (videoWrap.requestFullscreen) await videoWrap.requestFullscreen();
+        else if (videoWrap.webkitRequestFullscreen) videoWrap.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch (e) {
+      // If fullscreen blocked, do nothing quietly
+    }
+  }
+
+  function syncFullscreenUI() {
+    const on = !!isFullscreen();
+    fsText.textContent = on ? "Exit" : "Fullscreen";
+    fsIcon.textContent = on ? "⤫" : "⛶";
+  }
+
+  fullscreenBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    toggleFullscreen();
+  });
+
+  document.addEventListener("fullscreenchange", syncFullscreenUI);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+  // Optional: allow double-click on video to toggle fullscreen
+  sceneVideo.addEventListener("dblclick", () => toggleFullscreen());
+    
+    updateUI();
+    updateCounters();
+
+
+  </script>
+</body>
+</html>

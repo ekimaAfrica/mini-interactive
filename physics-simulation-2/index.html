@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Measuring Density of Granules – Virtual Lab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #007BFE;
+      --accent-color: #FE9900;
+    }
+    
+    * { font-family: 'Nunito', sans-serif; }
+    
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(1); opacity: 0.8; }
+      100% { transform: translateY(-60px) scale(0.3); opacity: 0; }
+    }
+    
+    @keyframes particleFall {
+      0% { transform: translateY(-100px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    @keyframes slideIn {
+      0% { transform: translateX(-20px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    
+    .bubble {
+      animation: bubbleRise 2s ease-out forwards;
+    }
+    
+    .particle-fall {
+      animation: particleFall 0.5s ease-out forwards;
+    }
+    
+    .pulse-animation {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .slide-in {
+      animation: slideIn 0.5s ease-out forwards;
+    }
+    
+    .lab-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    }
+    
+    .balance-display {
+      background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1a 100%);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    
+    .cylinder {
+      background: linear-gradient(90deg, rgba(200, 220, 255, 0.3) 0%, rgba(255, 255, 255, 0.5) 50%, rgba(200, 220, 255, 0.3) 100%);
+      border: 3px solid #94a3b8;
+    }
+    
+    .water {
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.6) 0%, rgba(37, 99, 235, 0.8) 100%);
+      transition: height 1s ease-out;
+    }
+    
+    .granule-layer {
+      transition: height 0.8s ease-out, transform 0.5s ease-out;
+    }
+    
+    .sample-btn {
+      transition: all 0.3s ease;
+    }
+    
+    .sample-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+    
+    .sample-btn.selected {
+      transform: scale(1.05);
+      box-shadow: 0 0 0 3px #3b82f6;
+    }
+    
+    .progress-step {
+      transition: all 0.3s ease;
+    }
+    
+    .progress-step.active {
+      background: #3b82f6;
+      color: white;
+    }
+    
+    .progress-step.completed {
+      background: #10b981;
+      color: white;
+    }
+    
+    .info-card {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-left: 4px solid #f59e0b;
+    }
+    
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto">
+  <div id="app-wrapper" class="min-h-full w-full bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100"><!-- Header -->
+   <header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-4 px-6 shadow-lg">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+     <div>
+      <h1 id="main-title" class="text-2xl md:text-3xl font-extrabold tracking-tight">🔬 Measuring Density of Granules</h1>
+      <p id="subtitle" class="text-blue-200 text-sm mt-1">Virtual Lab Simulation</p>
+     </div>
+     <div class="flex items-center gap-4">
+      <div class="bg-white/20 rounded-lg px-4 py-2"><span class="text-xs text-blue-200">Time</span>
+       <div id="timer" class="timer-display text-xl font-bold">
+        6:00
+       </div>
+      </div>
+     </div>
+    </div>
+   </header><!-- Progress Bar -->
+   <div class="bg-white shadow-sm py-3 px-6 border-b">
+    <div class="max-w-6xl mx-auto">
+     <div class="flex items-center justify-between gap-2"><button onclick="goToScene(0)" class="progress-step active flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold" data-step="0"> <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">1</span> <span class="hidden sm:inline">Mass</span> </button>
+      <div class="flex-1 h-1 bg-gray-200 rounded"></div><button onclick="goToScene(1)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-200 text-gray-600" data-step="1"> <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">2</span> <span class="hidden sm:inline">Volume</span> </button>
+      <div class="flex-1 h-1 bg-gray-200 rounded"></div><button onclick="goToScene(2)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-200 text-gray-600" data-step="2"> <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">3</span> <span class="hidden sm:inline">Packing</span> </button>
+      <div class="flex-1 h-1 bg-gray-200 rounded"></div><button onclick="goToScene(3)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-200 text-gray-600" data-step="3"> <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">4</span> <span class="hidden sm:inline">Calculate</span> </button>
+      <div class="flex-1 h-1 bg-gray-200 rounded"></div><button onclick="goToScene(4)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-gray-200 text-gray-600" data-step="4"> <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">5</span> <span class="hidden sm:inline">Quiz</span> </button>
+     </div>
+    </div>
+   </div><!-- Main Content -->
+   <main class="max-w-6xl mx-auto p-6"><!-- Scene 0: Welcome -->
+    <section id="scene-welcome" class="scene">
+     <div class="lab-card rounded-2xl p-8 text-center max-w-2xl mx-auto">
+      <div class="text-6xl mb-6">
+       🧪
+      </div>
+      <h2 class="text-3xl font-bold text-gray-800 mb-4">Welcome to the Density Lab!</h2>
+      <p id="welcome-message" class="text-gray-600 text-lg mb-6">In this virtual experiment, you'll learn how to measure the density of granular materials like sand, rice, salt, and maize.</p>
+      <div class="bg-blue-50 rounded-xl p-6 mb-6">
+       <h3 class="font-bold text-blue-800 mb-3">📚 What You'll Learn:</h3>
+       <ul class="text-left text-gray-700 space-y-2">
+        <li>✓ How to measure mass using a digital balance</li>
+        <li>✓ How to measure volume using water displacement</li>
+        <li>✓ How packing affects density</li>
+        <li>✓ How to calculate density</li>
+       </ul>
+      </div><button onclick="startLab()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-8 py-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl pulse-animation"> 🚀 Start Experiment </button>
+     </div>
+    </section><!-- Scene 1: Measure Mass -->
+    <section id="scene-mass" class="scene hidden">
+     <div class="grid lg:grid-cols-2 gap-6"><!-- Lab Equipment -->
+      <div class="lab-card rounded-2xl p-6">
+       <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">⚖️</span> Digital Balance</h3><!-- Balance Visualization -->
+       <div class="relative bg-gray-100 rounded-xl p-6 mb-4"><!-- Balance Base -->
+        <div class="relative mx-auto w-64"><!-- Display Screen -->
+         <div class="balance-display rounded-lg p-4 mb-4 text-center">
+          <div class="text-green-400 text-xs mb-1">
+           MASS (g)
+          </div>
+          <div id="mass-display" class="text-green-400 text-4xl font-mono font-bold">
+           0.00
+          </div>
+         </div><!-- Balance Pan -->
+         <div class="relative">
+          <div id="balance-pan" class="bg-gradient-to-b from-gray-300 to-gray-400 rounded-full w-48 h-48 mx-auto border-4 border-gray-500 shadow-inner flex items-center justify-center overflow-hidden">
+           <div id="sample-on-pan" class="w-32 h-32 rounded-full hidden"></div>
+          </div><!-- Balance Stand -->
+          <div class="w-4 h-8 bg-gray-600 mx-auto"></div>
+          <div class="w-32 h-3 bg-gray-700 mx-auto rounded"></div>
+         </div>
+        </div>
+       </div><!-- Sample Selection -->
+       <div class="space-y-3">
+        <p class="text-gray-600 font-medium">Select a sample to measure:</p>
+        <div class="grid grid-cols-2 gap-3"><button onclick="selectSample('sand')" class="sample-btn bg-amber-100 hover:bg-amber-200 rounded-xl p-4 text-center border-2 border-amber-300" data-sample="sand">
+          <div class="text-3xl mb-2">
+           🏖️
+          </div>
+          <div class="font-bold text-amber-800">
+           Sand
+          </div>
+          <div class="text-xs text-amber-600">
+           Fine particles
+          </div></button> <button onclick="selectSample('rice')" class="sample-btn bg-orange-50 hover:bg-orange-100 rounded-xl p-4 text-center border-2 border-orange-200" data-sample="rice">
+          <div class="text-3xl mb-2">
+           🍚
+          </div>
+          <div class="font-bold text-orange-800">
+           Rice
+          </div>
+          <div class="text-xs text-orange-600">
+           Grain particles
+          </div></button> <button onclick="selectSample('salt')" class="sample-btn bg-slate-50 hover:bg-slate-100 rounded-xl p-4 text-center border-2 border-slate-200" data-sample="salt">
+          <div class="text-3xl mb-2">
+           🧂
+          </div>
+          <div class="font-bold text-slate-800">
+           Salt
+          </div>
+          <div class="text-xs text-slate-600">
+           Crystal particles
+          </div></button> <button onclick="selectSample('maize')" class="sample-btn bg-yellow-50 hover:bg-yellow-100 rounded-xl p-4 text-center border-2 border-yellow-200" data-sample="maize">
+          <div class="text-3xl mb-2">
+           🌽
+          </div>
+          <div class="font-bold text-yellow-800">
+           Maize
+          </div>
+          <div class="text-xs text-yellow-600">
+           Large kernels
+          </div></button>
+        </div>
+       </div>
+      </div><!-- Instructions & Info -->
+      <div class="space-y-4">
+       <div class="lab-card rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">📋</span> Instructions</h3>
+        <ol class="space-y-3 text-gray-700">
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span> <span>Click on a sample to place it on the balance</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span> <span>Observe the mass reading on the digital display</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span> <span>Record the mass value for your calculations</span></li>
+        </ol>
+       </div>
+       <div class="info-card rounded-xl p-4">
+        <div class="flex items-start gap-3"><span class="text-2xl">💡</span>
+         <div>
+          <h4 class="font-bold text-amber-800">Key Concept</h4>
+          <p class="text-amber-700 text-sm">"Mass remains constant regardless of packing. Whether loosely or tightly packed, the same amount of material weighs the same!"</p>
+         </div>
+        </div>
+       </div><!-- Data Recording -->
+       <div id="mass-data" class="lab-card rounded-2xl p-6 hidden">
+        <h3 class="text-lg font-bold text-gray-800 mb-3">📊 Recorded Data</h3>
+        <div class="bg-gray-50 rounded-lg p-4">
+         <div class="flex justify-between items-center"><span class="text-gray-600">Sample:</span> <span id="recorded-sample" class="font-bold text-gray-800">-</span>
+         </div>
+         <div class="flex justify-between items-center mt-2"><span class="text-gray-600">Mass:</span> <span id="recorded-mass" class="font-bold text-blue-600">-</span>
+         </div>
+        </div><button onclick="goToScene(2)" class="w-full mt-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:from-green-600 hover:to-emerald-700 transition-all"> Next: Measure Volume → </button>
+       </div>
+      </div>
+     </div>
+    </section><!-- Scene 2: Measure Volume -->
+    <section id="scene-volume" class="scene hidden">
+     <div class="grid lg:grid-cols-2 gap-6"><!-- Lab Equipment -->
+      <div class="lab-card rounded-2xl p-6">
+       <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">🧪</span> Measuring Cylinder</h3><!-- Cylinder Visualization -->
+       <div class="relative bg-gradient-to-b from-gray-100 to-gray-200 rounded-xl p-6">
+        <div class="relative mx-auto w-48"><!-- Scale markings -->
+         <div class="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-gray-600 font-mono -ml-8"><span>100 mL</span> <span>80 mL</span> <span>60 mL</span> <span>40 mL</span> <span>20 mL</span> <span>0 mL</span>
+         </div><!-- Cylinder -->
+         <div class="cylinder rounded-b-xl w-32 h-64 mx-auto relative overflow-hidden"><!-- Water -->
+          <div id="water-level" class="water absolute bottom-0 left-0 right-0" style="height: 50%;"><!-- Bubbles container -->
+           <div id="bubbles-container" class="absolute inset-0 overflow-hidden"></div>
+          </div><!-- Granules in water -->
+          <div id="granules-in-cylinder" class="absolute bottom-0 left-0 right-0 granule-layer" style="height: 0%;"></div><!-- Meniscus line -->
+          <div id="meniscus" class="absolute left-0 right-0 h-0.5 bg-blue-600 opacity-0 transition-opacity" style="bottom: 50%;"></div>
+         </div><!-- Eye level indicator -->
+         <div id="eye-level-indicator" class="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 hidden">
+          <div class="flex items-center gap-2 text-blue-600 animate-pulse"><span class="text-2xl">👁️</span> <span class="text-xs font-bold">Eye Level</span>
+          </div>
+         </div>
+        </div><!-- Volume Reading -->
+        <div class="mt-4 bg-white rounded-lg p-3 text-center shadow">
+         <div class="text-gray-500 text-xs">
+          Volume Reading
+         </div>
+         <div class="flex items-center justify-center gap-4">
+          <div>
+           <div class="text-gray-500 text-xs">
+            Initial
+           </div>
+           <div id="initial-volume" class="text-xl font-bold text-blue-600">
+            50 mL
+           </div>
+          </div>
+          <div class="text-2xl">
+           →
+          </div>
+          <div>
+           <div class="text-gray-500 text-xs">
+            Final
+           </div>
+           <div id="final-volume" class="text-xl font-bold text-green-600">
+            50 mL
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Pour Button --> <button id="pour-btn" onclick="pourGranules()" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-6 py-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:to-cyan-700 transition-all shadow-lg"> 🫗 Pour Granules into Cylinder </button>
+      </div><!-- Instructions & Info -->
+      <div class="space-y-4">
+       <div class="lab-card rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">📋</span> Instructions</h3>
+        <ol class="space-y-3 text-gray-700">
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span> <span>Note the initial water level (50 mL)</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span> <span>Click "Pour Granules" to add the sample</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span> <span>Watch the water level rise and bubbles escape</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span> <span>Calculate volume: Final - Initial = Sample Volume</span></li>
+        </ol>
+       </div>
+       <div class="info-card rounded-xl p-4">
+        <div class="flex items-start gap-3"><span class="text-2xl">💡</span>
+         <div>
+          <h4 class="font-bold text-amber-800">Key Concept</h4>
+          <p class="text-amber-700 text-sm">"Volume is measured using water displacement. The rise in water level equals the volume of the granules (minus air spaces)."</p>
+         </div>
+        </div>
+       </div>
+       <div id="bubble-info" class="bg-blue-50 rounded-xl p-4 border-l-4 border-blue-500 hidden">
+        <div class="flex items-start gap-3"><span class="text-2xl">🫧</span>
+         <div>
+          <h4 class="font-bold text-blue-800">Observation</h4>
+          <p class="text-blue-700 text-sm">Notice the air bubbles escaping! Air trapped between particles is being displaced by water.</p>
+         </div>
+        </div>
+       </div><!-- Data Recording -->
+       <div id="volume-data" class="lab-card rounded-2xl p-6 hidden">
+        <h3 class="text-lg font-bold text-gray-800 mb-3">📊 Recorded Data</h3>
+        <div class="bg-gray-50 rounded-lg p-4 space-y-2">
+         <div class="flex justify-between items-center"><span class="text-gray-600">Initial Volume:</span> <span class="font-bold text-gray-800">50 mL</span>
+         </div>
+         <div class="flex justify-between items-center"><span class="text-gray-600">Final Volume:</span> <span id="recorded-final-vol" class="font-bold text-gray-800">-</span>
+         </div>
+         <div class="border-t pt-2 flex justify-between items-center"><span class="text-gray-600 font-medium">Sample Volume:</span> <span id="recorded-sample-vol" class="font-bold text-green-600 text-lg">-</span>
+         </div>
+        </div><button onclick="goToScene(3)" class="w-full mt-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:from-green-600 hover:to-emerald-700 transition-all"> Next: Explore Packing → </button>
+       </div>
+      </div>
+     </div>
+    </section><!-- Scene 3: Packing Toggle -->
+    <section id="scene-packing" class="scene hidden">
+     <div class="grid lg:grid-cols-2 gap-6"><!-- Packing Visualization -->
+      <div class="lab-card rounded-2xl p-6">
+       <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">📦</span> Particle Packing</h3><!-- Packing Toggle Buttons -->
+       <div class="flex gap-3 mb-6"><button id="loose-btn" onclick="setPacking('loose')" class="flex-1 bg-orange-100 hover:bg-orange-200 border-2 border-orange-400 text-orange-800 px-4 py-3 rounded-xl font-bold transition-all"> 🌬️ Loose Packing </button> <button id="compact-btn" onclick="setPacking('compact')" class="flex-1 bg-gray-100 hover:bg-gray-200 border-2 border-gray-300 text-gray-600 px-4 py-3 rounded-xl font-bold transition-all"> 🗜️ Compacted </button>
+       </div><!-- Particle Container -->
+       <div class="relative bg-gradient-to-b from-gray-100 to-gray-200 rounded-xl p-4 min-h-[300px]">
+        <div class="absolute inset-4 border-2 border-dashed border-gray-400 rounded-lg flex items-end justify-center overflow-hidden"><!-- Particles Grid -->
+         <div id="particles-container" class="w-full transition-all duration-700">
+          <svg id="particles-svg" viewbox="0 0 200 150" class="w-full"><!-- Loose packing particles --> <g id="loose-particles">
+            <circle cx="25" cy="130" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="55" cy="125" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="85" cy="132" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="115" cy="128" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="145" cy="130" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="175" cy="126" r="12" fill="#f59e0b" opacity="0.9" />
+            <circle cx="40" cy="105" r="12" fill="#fbbf24" opacity="0.9" />
+            <circle cx="70" cy="100" r="12" fill="#fbbf24" opacity="0.9" />
+            <circle cx="100" cy="107" r="12" fill="#fbbf24" opacity="0.9" />
+            <circle cx="130" cy="102" r="12" fill="#fbbf24" opacity="0.9" />
+            <circle cx="160" cy="105" r="12" fill="#fbbf24" opacity="0.9" />
+            <circle cx="25" cy="78" r="12" fill="#fcd34d" opacity="0.9" />
+            <circle cx="55" cy="82" r="12" fill="#fcd34d" opacity="0.9" />
+            <circle cx="85" cy="75" r="12" fill="#fcd34d" opacity="0.9" />
+            <circle cx="115" cy="80" r="12" fill="#fcd34d" opacity="0.9" />
+            <circle cx="145" cy="77" r="12" fill="#fcd34d" opacity="0.9" />
+            <circle cx="175" cy="82" r="12" fill="#fcd34d" opacity="0.9" />
+           </g> <!-- Air space indicators --> <g id="air-spaces" class="transition-opacity duration-500">
+            <text x="45" y="115" fill="#3b82f6" font-size="8" font-weight="bold">
+             AIR
+            </text>
+            <text x="90" y="90" fill="#3b82f6" font-size="8" font-weight="bold">
+             AIR
+            </text>
+            <text x="135" y="115" fill="#3b82f6" font-size="8" font-weight="bold">
+             AIR
+            </text>
+           </g>
+          </svg>
+         </div>
+        </div><!-- Volume indicator -->
+        <div class="absolute top-2 right-2 bg-white rounded-lg px-3 py-2 shadow">
+         <div class="text-xs text-gray-500">
+          Apparent Volume
+         </div>
+         <div id="apparent-volume" class="text-lg font-bold text-blue-600">
+          35 mL
+         </div>
+        </div>
+       </div><!-- Packing Info -->
+       <div id="packing-info" class="mt-4 bg-orange-50 rounded-xl p-4 border-l-4 border-orange-500">
+        <h4 class="font-bold text-orange-800">🌬️ Loose Packing</h4>
+        <p class="text-orange-700 text-sm mt-1">Many air spaces between particles. Higher apparent volume, lower apparent density.</p>
+       </div>
+      </div><!-- Instructions & Info -->
+      <div class="space-y-4">
+       <div class="lab-card rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">📋</span> Instructions</h3>
+        <ol class="space-y-3 text-gray-700">
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span> <span>Toggle between "Loose" and "Compacted" packing</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span> <span>Watch how particles move closer together</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span> <span>Observe how air spaces change</span></li>
+         <li class="flex items-start gap-3"><span class="bg-blue-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span> <span>Notice the volume difference</span></li>
+        </ol>
+       </div>
+       <div class="info-card rounded-xl p-4">
+        <div class="flex items-start gap-3"><span class="text-2xl">💡</span>
+         <div>
+          <h4 class="font-bold text-amber-800">Key Concept</h4>
+          <p class="text-amber-700 text-sm">"More air spaces increase volume and reduce density. When granules are compacted, air is expelled, reducing volume but keeping mass the same!"</p>
+         </div>
+        </div>
+       </div><!-- Comparison Data -->
+       <div class="lab-card rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-3">📊 Comparison</h3>
+        <div class="grid grid-cols-2 gap-4">
+         <div class="bg-orange-50 rounded-lg p-4 text-center">
+          <div class="text-orange-500 text-2xl mb-1">
+           🌬️
+          </div>
+          <div class="text-xs text-gray-500">
+           Loose Volume
+          </div>
+          <div class="text-xl font-bold text-orange-600">
+           35 mL
+          </div>
+         </div>
+         <div class="bg-purple-50 rounded-lg p-4 text-center">
+          <div class="text-purple-500 text-2xl mb-1">
+           🗜️
+          </div>
+          <div class="text-xs text-gray-500">
+           Compact Volume
+          </div>
+          <div class="text-xl font-bold text-purple-600">
+           28 mL
+          </div>
+         </div>
+        </div>
+        <div class="mt-3 bg-gray-50 rounded-lg p-3 text-center">
+         <div class="text-xs text-gray-500">
+          Mass (both cases)
+         </div>
+         <div id="packing-mass" class="text-xl font-bold text-gray-800">
+          50.0 g
+         </div>
+        </div><button onclick="goToScene(4)" class="w-full mt-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:from-green-600 hover:to-emerald-700 transition-all"> Next: Calculate Density → </button>
+       </div>
+      </div>
+     </div>
+    </section><!-- Scene 4: Density Calculation -->
+    <section id="scene-calculate" class="scene hidden">
+     <div class="grid lg:grid-cols-2 gap-6"><!-- Formula & Calculation -->
+      <div class="lab-card rounded-2xl p-6">
+       <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">🔢</span> Density Calculation</h3><!-- Formula Display -->
+       <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl p-6 text-white text-center mb-6">
+        <div class="text-lg mb-2">
+         The Formula
+        </div>
+        <div class="text-3xl font-bold">
+         Density = Mass ÷ Volume
+        </div>
+        <div class="text-indigo-200 mt-2">
+         ρ = m / V
+        </div>
+       </div><!-- Interactive Calculator -->
+       <div class="space-y-4">
+        <div class="bg-gray-50 rounded-xl p-4">
+         <div class="flex items-center justify-between mb-3"><span class="text-gray-600 font-medium">Mass (m)</span> <span id="calc-mass" class="text-xl font-bold text-gray-800">50.0 g</span>
+         </div>
+         <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full bg-blue-500 rounded-full" style="width: 50%;"></div>
+         </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+         <div class="bg-orange-50 rounded-xl p-4 border-2 border-orange-200">
+          <div class="text-center">
+           <div class="text-orange-500 text-xl mb-1">
+            🌬️
+           </div>
+           <div class="text-xs text-gray-500">
+            Loose Volume
+           </div>
+           <div id="calc-loose-vol" class="text-xl font-bold text-orange-600">
+            35 mL
+           </div>
+          </div>
+         </div>
+         <div class="bg-purple-50 rounded-xl p-4 border-2 border-purple-200">
+          <div class="text-center">
+           <div class="text-purple-500 text-xl mb-1">
+            🗜️
+           </div>
+           <div class="text-xs text-gray-500">
+            Compact Volume
+           </div>
+           <div id="calc-compact-vol" class="text-xl font-bold text-purple-600">
+            28 mL
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Calculate Button --> <button id="calculate-btn" onclick="calculateDensity()" class="w-full mt-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-4 rounded-xl font-bold text-lg hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg pulse-animation"> 🧮 Calculate Density </button>
+      </div><!-- Results -->
+      <div class="space-y-4">
+       <div id="results-panel" class="lab-card rounded-2xl p-6 opacity-50">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="text-2xl">📊</span> Results</h3>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+         <div class="bg-gradient-to-br from-orange-100 to-orange-200 rounded-xl p-5 text-center border-2 border-orange-300">
+          <div class="text-orange-600 text-3xl mb-2">
+           🌬️
+          </div>
+          <div class="text-sm text-orange-700 font-medium">
+           Loose Density
+          </div>
+          <div id="loose-density" class="text-2xl font-bold text-orange-800 mt-2">
+           -- g/mL
+          </div>
+         </div>
+         <div class="bg-gradient-to-br from-purple-100 to-purple-200 rounded-xl p-5 text-center border-2 border-purple-300">
+          <div class="text-purple-600 text-3xl mb-2">
+           🗜️
+          </div>
+          <div class="text-sm text-purple-700 font-medium">
+           Compacted Density
+          </div>
+          <div id="compact-density" class="text-2xl font-bold text-purple-800 mt-2">
+           -- g/mL
+          </div>
+         </div>
+        </div>
+        <div id="result-comparison" class="bg-green-50 rounded-xl p-4 border-l-4 border-green-500 hidden">
+         <h4 class="font-bold text-green-800 flex items-center gap-2"><span>✅</span> Observation</h4>
+         <p class="text-green-700 text-sm mt-1">Compacted density is <span id="density-diff" class="font-bold">--</span>% higher than loose density!</p>
+         <p class="text-green-600 text-xs mt-2">Same mass, smaller volume = higher density</p>
+        </div>
+       </div>
+       <div class="info-card rounded-xl p-4">
+        <div class="flex items-start gap-3"><span class="text-2xl">💡</span>
+         <div>
+          <h4 class="font-bold text-amber-800">Why the Difference?</h4>
+          <p class="text-amber-700 text-sm">Compacted granules have less air space, so the same mass occupies less volume. This gives a higher density value!</p>
+         </div>
+        </div>
+       </div>
+       <div class="hidden space-y-3" id="post-calculate-buttons"><button id="measure-next-btn" onclick="measureNextSample()" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white px-6 py-3 rounded-xl font-bold hover:from-amber-600 hover:to-orange-700 transition-all"> 📦 Measure Next Sample </button> <button id="view-results-btn" onclick="goToScene(6)" class="w-full bg-gradient-to-r from-purple-500 to-pink-600 text-white px-6 py-3 rounded-xl font-bold hover:from-purple-600 hover:to-pink-700 transition-all"> 📊 View All Results </button>
+       </div>
+      </div>
+     </div>
+    </section><!-- Scene 6: Results Summary -->
+    <section id="scene-results" class="scene hidden">
+     <div class="max-w-5xl mx-auto">
+      <div class="lab-card rounded-2xl p-6 mb-6">
+       <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2"><span class="text-3xl">📊</span> All Measured Results</h3><!-- Results Table -->
+       <div class="overflow-x-auto mb-6">
+        <table class="w-full">
+         <thead>
+          <tr class="bg-blue-50 border-b-2 border-blue-200">
+           <th class="px-4 py-3 text-left text-gray-700 font-bold">Sample</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Mass (g)</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Loose Vol (mL)</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Compact Vol (mL)</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Loose Density (g/mL)</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Compact Density (g/mL)</th>
+           <th class="px-4 py-3 text-center text-gray-700 font-bold">Difference (%)</th>
+          </tr>
+         </thead>
+         <tbody id="results-table-body"><!-- Dynamically populated -->
+         </tbody>
+        </table>
+       </div><!-- Summary Stats -->
+       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-green-50 rounded-xl p-4 border-l-4 border-green-500">
+         <div class="text-gray-600 text-sm">
+          Highest Density
+         </div>
+         <div class="text-2xl font-bold text-green-600" id="highest-density">
+          -- g/mL
+         </div>
+         <div class="text-xs text-gray-500" id="highest-sample">
+          -
+         </div>
+        </div>
+        <div class="bg-orange-50 rounded-xl p-4 border-l-4 border-orange-500">
+         <div class="text-gray-600 text-sm">
+          Lowest Density
+         </div>
+         <div class="text-2xl font-bold text-orange-600" id="lowest-density">
+          -- g/mL
+         </div>
+         <div class="text-xs text-gray-500" id="lowest-sample">
+          -
+         </div>
+        </div>
+        <div class="bg-purple-50 rounded-xl p-4 border-l-4 border-purple-500">
+         <div class="text-gray-600 text-sm">
+          Total Samples
+         </div>
+         <div class="text-2xl font-bold text-purple-600" id="total-samples">
+          0
+         </div>
+         <div class="text-xs text-gray-500">
+          measured
+         </div>
+        </div>
+       </div><!-- Action Buttons -->
+       <div class="space-y-3"><button onclick="measureNextSample()" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white px-6 py-3 rounded-xl font-bold hover:from-amber-600 hover:to-orange-700 transition-all"> 📦 Measure Next Sample </button> <button onclick="goToScene(5)" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:from-blue-600 hover:to-indigo-700 transition-all"> ✅ Test Your Knowledge </button>
+       </div>
+      </div>
+     </div>
+    </section><!-- Scene 5: Quiz -->
+    <section id="scene-quiz" class="scene hidden">
+     <div class="max-w-3xl mx-auto">
+      <div class="lab-card rounded-2xl p-6 mb-6">
+       <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2"><span class="text-3xl">❓</span> Test Your Knowledge</h3><!-- Question 1 -->
+       <div class="mb-8">
+        <div class="bg-blue-50 rounded-xl p-5 mb-4">
+         <div class="flex items-start gap-3"><span class="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold flex-shrink-0">1</span>
+          <p class="text-gray-800 font-medium text-lg">Why is compacted density higher than loose density?</p>
+         </div>
+        </div>
+        <div id="q1-options" class="space-y-2"><button onclick="checkAnswer(1, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-all"> <span class="font-bold text-gray-500 mr-2">A)</span> The mass increases when compacted </button> <button onclick="checkAnswer(1, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-all"> <span class="font-bold text-gray-500 mr-2">B)</span> Air spaces are reduced, decreasing volume while mass stays constant </button> <button onclick="checkAnswer(1, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-all"> <span class="font-bold text-gray-500 mr-2">C)</span> The particles become heavier </button>
+        </div>
+        <div id="q1-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+       </div><!-- Question 2 -->
+       <div class="mb-8">
+        <div class="bg-green-50 rounded-xl p-5 mb-4">
+         <div class="flex items-start gap-3"><span class="bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold flex-shrink-0">2</span>
+          <p class="text-gray-800 font-medium text-lg">How does trapped air affect volume measurement?</p>
+         </div>
+        </div>
+        <div id="q2-options" class="space-y-2"><button onclick="checkAnswer(2, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-green-400 hover:bg-green-50 transition-all"> <span class="font-bold text-gray-500 mr-2">A)</span> Trapped air makes the measured volume appear larger than the true particle volume </button> <button onclick="checkAnswer(2, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-green-400 hover:bg-green-50 transition-all"> <span class="font-bold text-gray-500 mr-2">B)</span> Trapped air has no effect on volume </button> <button onclick="checkAnswer(2, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-green-400 hover:bg-green-50 transition-all"> <span class="font-bold text-gray-500 mr-2">C)</span> Trapped air decreases the measured volume </button>
+        </div>
+        <div id="q2-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+       </div><!-- Question 3 -->
+       <div class="mb-6">
+        <div class="bg-purple-50 rounded-xl p-5 mb-4">
+         <div class="flex items-start gap-3"><span class="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold flex-shrink-0">3</span>
+          <p class="text-gray-800 font-medium text-lg">Why should the measuring cylinder be read at eye level?</p>
+         </div>
+        </div>
+        <div id="q3-options" class="space-y-2"><button onclick="checkAnswer(3, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-purple-400 hover:bg-purple-50 transition-all"> <span class="font-bold text-gray-500 mr-2">A)</span> It makes the water look clearer </button> <button onclick="checkAnswer(3, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-purple-400 hover:bg-purple-50 transition-all"> <span class="font-bold text-gray-500 mr-2">B)</span> To avoid parallax error and get an accurate reading </button> <button onclick="checkAnswer(3, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-purple-400 hover:bg-purple-50 transition-all"> <span class="font-bold text-gray-500 mr-2">C)</span> Eye level makes the experiment faster </button>
+        </div>
+        <div id="q3-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+       </div>
+      </div><!-- Score Display -->
+      <div id="final-score" class="hidden lab-card rounded-2xl p-8 text-center">
+       <div class="text-6xl mb-4">
+        🏆
+       </div>
+       <h3 class="text-2xl font-bold text-gray-800 mb-2">Lab Complete!</h3>
+       <p class="text-gray-600 mb-4">Your Score:</p>
+       <div class="text-5xl font-bold text-blue-600 mb-6">
+        <span id="score-value">0</span>/3
+       </div><button onclick="restartLab()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-8 py-4 rounded-xl font-bold text-lg hover:from-blue-600 hover:to-indigo-700 transition-all"> 🔄 Restart Lab </button>
+      </div>
+     </div>
+    </section>
+   </main>
+  </div>
+  <script>
+    // Configuration and state
+    const defaultConfig = {
+      lab_title: "Measuring Density of Granules",
+      instruction_text: "In this virtual experiment, you'll learn how to measure the density of granular materials like sand, rice, salt, and maize."
+    };
+
+    let config = { ...defaultConfig };
+
+    // Sample data
+    const samples = {
+      sand: { mass: 65.0, looseVol: 40, compactVol: 32, color: '#f59e0b', emoji: '🏖️' },
+      rice: { mass: 50.0, looseVol: 62, compactVol: 50, color: '#fed7aa', emoji: '🍚' },
+      salt: { mass: 72.0, looseVol: 55, compactVol: 42, color: '#e2e8f0', emoji: '🧂' },
+      maize: { mass: 45.0, looseVol: 70, compactVol: 55, color: '#fcd34d', emoji: '🌽' }
+    };
+
+    // State variables
+    let currentScene = 'welcome';
+    let selectedSample = null;
+    let currentMass = 0;
+    let currentVolume = { initial: 50, final: 50 };
+    let currentPacking = 'loose';
+    let quizScore = 0;
+    let answeredQuestions = new Set();
+    let timerSeconds = 360;
+    let timerInterval = null;
+    let measurementResults = []; // Store all measurements
+
+    // Initialize SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig: { ...defaultConfig, primary_color: '#007BFE', accent_color: '#FE9900' },
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, primary_color: '#007BFE', accent_color: '#FE9900', ...newConfig };
+          document.getElementById('main-title').textContent = `🔬 ${config.lab_title}`;
+          document.getElementById('welcome-message').textContent = config.instruction_text;
+          applyThemeColors(config.primary_color, config.accent_color);
+        },
+        mapToCapabilities: () => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['lab_title', cfg.lab_title || defaultConfig.lab_title],
+          ['instruction_text', cfg.instruction_text || defaultConfig.instruction_text],
+          ['primary_color', cfg.primary_color || '#007BFE'],
+          ['accent_color', cfg.accent_color || '#FE9900']
+        ])
+      });
+    }
+
+    function applyThemeColors(primary, accent) {
+      document.documentElement.style.setProperty('--primary-color', primary);
+      document.documentElement.style.setProperty('--accent-color', accent);
+    }
+
+    // Set initial theme colors
+    applyThemeColors('#007BFE', '#FE9900');
+
+    // Timer functions
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerSeconds = 0;
+        }
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timerSeconds / 60);
+      const seconds = timerSeconds % 60;
+      document.getElementById('timer').textContent = 
+        `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    // Scene navigation
+    function goToScene(sceneIndex) {
+      const scenes = ['welcome', 'mass', 'volume', 'packing', 'calculate', 'quiz', 'results'];
+      const sceneId = scenes[sceneIndex] || scenes[0];
+      
+      document.querySelectorAll('.scene').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`scene-${sceneId}`).classList.remove('hidden');
+      
+      // Update progress
+      document.querySelectorAll('.progress-step').forEach((step, idx) => {
+        step.classList.remove('active', 'completed');
+        if (idx < sceneIndex) {
+          step.classList.add('completed');
+        } else if (idx === sceneIndex) {
+          step.classList.add('active');
+        }
+      });
+      
+      currentScene = sceneId;
+      
+      // Populate results table when going to results scene
+      if (sceneId === 'results') {
+        populateResultsTable();
+      }
+    }
+
+    function startLab() {
+      goToScene(1);
+      startTimer();
+    }
+
+    // Scene 1: Mass measurement
+    function selectSample(sampleName) {
+      selectedSample = sampleName;
+      const sample = samples[sampleName];
+      
+      // Update button states
+      document.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.classList.remove('selected');
+        if (btn.dataset.sample === sampleName) {
+          btn.classList.add('selected');
+        }
+      });
+      
+      // Show sample on pan
+      const sampleOnPan = document.getElementById('sample-on-pan');
+      sampleOnPan.style.background = sample.color;
+      sampleOnPan.classList.remove('hidden');
+      sampleOnPan.classList.add('particle-fall');
+      
+      // Animate mass reading
+      animateMassReading(sample.mass);
+      
+      // Show recorded data
+      setTimeout(() => {
+        document.getElementById('mass-data').classList.remove('hidden');
+        document.getElementById('mass-data').classList.add('slide-in');
+        document.getElementById('recorded-sample').textContent = sampleName.charAt(0).toUpperCase() + sampleName.slice(1);
+        document.getElementById('recorded-mass').textContent = `${sample.mass.toFixed(1)} g`;
+      }, 1500);
+    }
+
+    function animateMassReading(targetMass) {
+      let currentReading = 0;
+      const step = targetMass / 30;
+      const display = document.getElementById('mass-display');
+      
+      const animate = () => {
+        currentReading += step;
+        if (currentReading >= targetMass) {
+          currentReading = targetMass;
+          display.textContent = currentReading.toFixed(2);
+          currentMass = targetMass;
+        } else {
+          display.textContent = currentReading.toFixed(2);
+          requestAnimationFrame(animate);
+        }
+      };
+      animate();
+    }
+
+    // Scene 2: Volume measurement
+    function pourGranules() {
+      if (!selectedSample) {
+        selectedSample = 'sand';
+      }
+      
+      const sample = samples[selectedSample];
+      const btn = document.getElementById('pour-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Pouring...';
+      
+      // Show bubbles
+      document.getElementById('bubble-info').classList.remove('hidden');
+      createBubbles();
+      
+      // Show eye level indicator
+      document.getElementById('eye-level-indicator').classList.remove('hidden');
+      
+      // Animate granules falling
+      const granules = document.getElementById('granules-in-cylinder');
+      granules.style.background = sample.color;
+      granules.style.height = '25%';
+      
+      // Animate water level rising
+      const waterLevel = document.getElementById('water-level');
+      const finalHeight = 50 + (sample.looseVol / 2);
+      waterLevel.style.height = `${finalHeight}%`;
+      
+      // Update volume readings
+      setTimeout(() => {
+        const finalVol = 50 + sample.looseVol;
+        document.getElementById('final-volume').textContent = `${finalVol} mL`;
+        
+        // Show meniscus
+        document.getElementById('meniscus').style.opacity = '1';
+        document.getElementById('meniscus').style.bottom = `${finalHeight}%`;
+        
+        currentVolume.final = finalVol;
+        
+        // Show volume data
+        document.getElementById('volume-data').classList.remove('hidden');
+        document.getElementById('volume-data').classList.add('slide-in');
+        document.getElementById('recorded-final-vol').textContent = `${finalVol} mL`;
+        document.getElementById('recorded-sample-vol').textContent = `${sample.looseVol} mL`;
+        
+        btn.textContent = '✓ Poured';
+      }, 1500);
+    }
+
+    function createBubbles() {
+      const container = document.getElementById('bubbles-container');
+      container.innerHTML = '';
+      
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => {
+          const bubble = document.createElement('div');
+          bubble.className = 'bubble absolute rounded-full bg-white/60';
+          bubble.style.width = `${4 + Math.random() * 8}px`;
+          bubble.style.height = bubble.style.width;
+          bubble.style.left = `${10 + Math.random() * 80}%`;
+          bubble.style.bottom = '10%';
+          container.appendChild(bubble);
+          
+          setTimeout(() => bubble.remove(), 2000);
+        }, i * 200);
+      }
+    }
+
+    // Scene 3: Packing toggle
+    function setPacking(type) {
+      currentPacking = type;
+      
+      const looseBtn = document.getElementById('loose-btn');
+      const compactBtn = document.getElementById('compact-btn');
+      const svg = document.getElementById('particles-svg');
+      const airSpaces = document.getElementById('air-spaces');
+      const apparentVol = document.getElementById('apparent-volume');
+      const packingInfo = document.getElementById('packing-info');
+      
+      if (type === 'loose') {
+        looseBtn.classList.add('border-orange-400', 'bg-orange-100');
+        looseBtn.classList.remove('border-gray-300', 'bg-gray-100');
+        compactBtn.classList.remove('border-purple-400', 'bg-purple-100');
+        compactBtn.classList.add('border-gray-300', 'bg-gray-100');
+        
+        svg.style.transform = 'scaleY(1)';
+        airSpaces.style.opacity = '1';
+        apparentVol.textContent = '35 mL';
+        
+        packingInfo.className = 'mt-4 bg-orange-50 rounded-xl p-4 border-l-4 border-orange-500';
+        packingInfo.innerHTML = `
+          <h4 class="font-bold text-orange-800">🌬️ Loose Packing</h4>
+          <p class="text-orange-700 text-sm mt-1">Many air spaces between particles. Higher apparent volume, lower apparent density.</p>
+        `;
+      } else {
+        compactBtn.classList.add('border-purple-400', 'bg-purple-100');
+        compactBtn.classList.remove('border-gray-300', 'bg-gray-100');
+        looseBtn.classList.remove('border-orange-400', 'bg-orange-100');
+        looseBtn.classList.add('border-gray-300', 'bg-gray-100');
+        
+        svg.style.transform = 'scaleY(0.7) translateY(20%)';
+        airSpaces.style.opacity = '0.2';
+        apparentVol.textContent = '28 mL';
+        
+        packingInfo.className = 'mt-4 bg-purple-50 rounded-xl p-4 border-l-4 border-purple-500';
+        packingInfo.innerHTML = `
+          <h4 class="font-bold text-purple-800">🗜️ Compacted Packing</h4>
+          <p class="text-purple-700 text-sm mt-1">Fewer air spaces between particles. Lower apparent volume, higher apparent density.</p>
+        `;
+      }
+      
+      // Update mass display
+      if (selectedSample) {
+        document.getElementById('packing-mass').textContent = `${samples[selectedSample].mass.toFixed(1)} g`;
+      }
+    }
+
+    // Scene 4: Density calculation
+    function calculateDensity() {
+      const sample = selectedSample ? samples[selectedSample] : samples.sand;
+      const mass = sample.mass;
+      const looseVol = sample.looseVol;
+      const compactVol = sample.compactVol;
+      
+      const looseDensity = (mass / looseVol).toFixed(2);
+      const compactDensity = (mass / compactVol).toFixed(2);
+      const diff = (((compactDensity - looseDensity) / looseDensity) * 100).toFixed(0);
+      
+      // Store this measurement result
+      const result = {
+        sample: selectedSample,
+        mass: mass,
+        looseVol: looseVol,
+        compactVol: compactVol,
+        looseDensity: parseFloat(looseDensity),
+        compactDensity: parseFloat(compactDensity),
+        diff: parseFloat(diff)
+      };
+      
+      // Check if this sample was already measured
+      const existingIndex = measurementResults.findIndex(r => r.sample === selectedSample);
+      if (existingIndex >= 0) {
+        // Update existing result
+        measurementResults[existingIndex] = result;
+      } else {
+        // Add new result
+        measurementResults.push(result);
+      }
+      
+      // Update calculator display
+      document.getElementById('calc-mass').textContent = `${mass.toFixed(1)} g`;
+      document.getElementById('calc-loose-vol').textContent = `${looseVol} mL`;
+      document.getElementById('calc-compact-vol').textContent = `${compactVol} mL`;
+      
+      // Animate results
+      const resultsPanel = document.getElementById('results-panel');
+      resultsPanel.classList.remove('opacity-50');
+      
+      animateValue('loose-density', 0, looseDensity, 1000, ' g/mL');
+      animateValue('compact-density', 0, compactDensity, 1000, ' g/mL');
+      
+      setTimeout(() => {
+        document.getElementById('density-diff').textContent = diff;
+        document.getElementById('result-comparison').classList.remove('hidden');
+        document.getElementById('post-calculate-buttons').classList.remove('hidden');
+        
+        document.getElementById('calculate-btn').textContent = '✓ Calculated';
+        document.getElementById('calculate-btn').disabled = true;
+        document.getElementById('calculate-btn').classList.remove('pulse-animation');
+      }, 1200);
+    }
+
+    function animateValue(elementId, start, end, duration, suffix = '') {
+      const element = document.getElementById(elementId);
+      const startTime = performance.now();
+      
+      const animate = (currentTime) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const current = (start + (end - start) * progress).toFixed(2);
+        element.textContent = current + suffix;
+        
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        }
+      };
+      requestAnimationFrame(animate);
+    }
+
+    // Scene 5: Quiz
+    const correctAnswers = { 1: 'b', 2: 'a', 3: 'b' };
+
+    function checkAnswer(questionNum, answer) {
+      if (answeredQuestions.has(questionNum)) return;
+      
+      answeredQuestions.add(questionNum);
+      const isCorrect = correctAnswers[questionNum] === answer;
+      
+      if (isCorrect) quizScore++;
+      
+      // Disable all options for this question
+      const optionsContainer = document.getElementById(`q${questionNum}-options`);
+      optionsContainer.querySelectorAll('button').forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+      });
+      
+      // Highlight correct/incorrect
+      optionsContainer.querySelectorAll('button').forEach(btn => {
+        const btnAnswer = btn.textContent.trim().charAt(0).toLowerCase();
+        if (btnAnswer === correctAnswers[questionNum]) {
+          btn.classList.add('bg-green-100', 'border-green-500');
+        } else if (btnAnswer === answer && !isCorrect) {
+          btn.classList.add('bg-red-100', 'border-red-500');
+        }
+      });
+      
+      // Show feedback
+      const feedback = document.getElementById(`q${questionNum}-feedback`);
+      feedback.classList.remove('hidden');
+      
+      const feedbackMessages = {
+        1: isCorrect 
+          ? "Correct! When granules are compacted, air spaces are expelled, reducing volume while the mass stays constant. Since density = mass/volume, a smaller volume means higher density."
+          : "Not quite. The mass doesn't change - only the volume changes due to air space reduction.",
+        2: isCorrect
+          ? "Correct! Air trapped between granules takes up space, making the total volume appear larger than just the particle volume alone."
+          : "Not quite. Trapped air does occupy space, which adds to the measured volume.",
+        3: isCorrect
+          ? "Correct! Reading at eye level avoids parallax error - looking from above or below would give inaccurate readings due to the angle of observation."
+          : "Not quite. Eye level reading is about accuracy, not speed or clarity."
+      };
+      
+      feedback.innerHTML = `
+        <div class="flex items-start gap-2">
+          <span class="text-xl">${isCorrect ? '✅' : '❌'}</span>
+          <p class="${isCorrect ? 'text-green-700' : 'text-red-700'}">${feedbackMessages[questionNum]}</p>
+        </div>
+      `;
+      feedback.className = `mt-3 p-4 rounded-xl ${isCorrect ? 'bg-green-50' : 'bg-red-50'}`;
+      
+      // Check if quiz is complete
+      if (answeredQuestions.size === 3) {
+        setTimeout(showFinalScore, 1000);
+      }
+    }
+
+    function showFinalScore() {
+      document.getElementById('final-score').classList.remove('hidden');
+      document.getElementById('score-value').textContent = quizScore;
+      
+      // Stop timer
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    function restartLab() {
+      // Reset all state
+      selectedSample = null;
+      currentMass = 0;
+      currentVolume = { initial: 50, final: 50 };
+      currentPacking = 'loose';
+      quizScore = 0;
+      answeredQuestions.clear();
+      timerSeconds = 360;
+      // Note: measurementResults is NOT reset - it persists across measurements
+      
+      // Reset UI elements
+      document.getElementById('mass-display').textContent = '0.00';
+      document.getElementById('sample-on-pan').classList.add('hidden');
+      document.getElementById('mass-data').classList.add('hidden');
+      
+      document.getElementById('water-level').style.height = '50%';
+      document.getElementById('granules-in-cylinder').style.height = '0%';
+      document.getElementById('final-volume').textContent = '50 mL';
+      document.getElementById('pour-btn').disabled = false;
+      document.getElementById('pour-btn').textContent = '🫗 Pour Granules into Cylinder';
+      document.getElementById('volume-data').classList.add('hidden');
+      document.getElementById('bubble-info').classList.add('hidden');
+      document.getElementById('eye-level-indicator').classList.add('hidden');
+      document.getElementById('meniscus').style.opacity = '0';
+      
+      setPacking('loose');
+      
+      document.getElementById('results-panel').classList.add('opacity-50');
+      document.getElementById('loose-density').textContent = '-- g/mL';
+      document.getElementById('compact-density').textContent = '-- g/mL';
+      document.getElementById('result-comparison').classList.add('hidden');
+      document.getElementById('post-calculate-buttons').classList.add('hidden');
+      document.getElementById('calculate-btn').disabled = false;
+      document.getElementById('calculate-btn').textContent = '🧮 Calculate Density';
+      document.getElementById('calculate-btn').classList.add('pulse-animation');
+      
+      // Reset quiz
+      for (let i = 1; i <= 3; i++) {
+        const options = document.getElementById(`q${i}-options`);
+        options.querySelectorAll('button').forEach(btn => {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-not-allowed', 'bg-green-100', 'border-green-500', 'bg-red-100', 'border-red-500');
+        });
+        document.getElementById(`q${i}-feedback`).classList.add('hidden');
+      }
+      document.getElementById('final-score').classList.add('hidden');
+      
+      document.querySelectorAll('.sample-btn').forEach(btn => btn.classList.remove('selected'));
+      
+      // Go to mass scene to measure the next sample
+      goToScene(1);
+      updateTimerDisplay();
+    }
+
+    // Measure next sample function
+    function measureNextSample() {
+      restartLab();
+    }
+
+    // Populate results table
+    function populateResultsTable() {
+      const tbody = document.getElementById('results-table-body');
+      tbody.innerHTML = '';
+      
+      if (measurementResults.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-3 text-center text-gray-500">No measurements yet. Start measuring samples!</td></tr>';
+        document.getElementById('total-samples').textContent = '0';
+        document.getElementById('highest-density').textContent = '-- g/mL';
+        document.getElementById('highest-sample').textContent = '-';
+        document.getElementById('lowest-density').textContent = '-- g/mL';
+        document.getElementById('lowest-sample').textContent = '-';
+        return;
+      }
+
+      // Sort by sample name for consistent display
+      const sortedResults = [...measurementResults].sort((a, b) => a.sample.localeCompare(b.sample));
+
+      sortedResults.forEach((result, idx) => {
+        const sampleEmoji = samples[result.sample].emoji;
+        const sampleName = result.sample.charAt(0).toUpperCase() + result.sample.slice(1);
+        const row = document.createElement('tr');
+        row.className = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+        row.innerHTML = `
+          <td class="px-4 py-3 font-medium text-gray-800">${sampleEmoji} ${sampleName}</td>
+          <td class="px-4 py-3 text-center text-gray-700">${result.mass.toFixed(1)}</td>
+          <td class="px-4 py-3 text-center text-gray-700">${result.looseVol}</td>
+          <td class="px-4 py-3 text-center text-gray-700">${result.compactVol}</td>
+          <td class="px-4 py-3 text-center text-orange-600 font-semibold">${result.looseDensity.toFixed(2)}</td>
+          <td class="px-4 py-3 text-center text-purple-600 font-semibold">${result.compactDensity.toFixed(2)}</td>
+          <td class="px-4 py-3 text-center text-green-600 font-semibold">${result.diff.toFixed(0)}%</td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      // Calculate and display stats
+      document.getElementById('total-samples').textContent = measurementResults.length;
+
+      const compactDensities = measurementResults.map(r => r.compactDensity);
+      const maxDensity = Math.max(...compactDensities);
+      const minDensity = Math.min(...compactDensities);
+      const maxResult = measurementResults.find(r => r.compactDensity === maxDensity);
+      const minResult = measurementResults.find(r => r.compactDensity === minDensity);
+
+      const maxSampleName = maxResult.sample.charAt(0).toUpperCase() + maxResult.sample.slice(1);
+      const minSampleName = minResult.sample.charAt(0).toUpperCase() + minResult.sample.slice(1);
+
+      document.getElementById('highest-density').textContent = maxDensity.toFixed(2) + ' g/mL';
+      document.getElementById('highest-sample').textContent = `${samples[maxResult.sample].emoji} ${maxSampleName}`;
+      document.getElementById('lowest-density').textContent = minDensity.toFixed(2) + ' g/mL';
+      document.getElementById('lowest-sample').textContent = `${samples[minResult.sample].emoji} ${minSampleName}`;
+    }
+
+    // Initialize
+    updateTimerDisplay();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d367af793b3b2e6',t:'MTc3MjAxNDkzNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

@@ -1,0 +1,2115 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Measuring Density of Granules – Virtual Lab</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root{
+        /* ===== Your new theme ===== */
+        --ink: #130F26;        /* Dark header / primary ink */
+        --primary: #007BFE;    /* Buttons / accents */
+        --primary-2: #006AE0;  /* Hover */
+        --bg: #F0F5FD;         /* Page background */
+        --surface: #ffffff;
+        --line: rgba(148, 163, 184, 0.45);
+        --muted: #64748b;
+      }
+      * { font-family: "Nunito", sans-serif; }
+      body { background: var(--bg); }
+
+      /* Animations */
+      @keyframes bubbleRise { 0% { transform: translateY(0) scale(1); opacity: 0.85; } 100% { transform: translateY(-60px) scale(0.35); opacity: 0; } }
+      @keyframes slideIn { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+      @keyframes modalPop { 0% { transform: translateY(10px) scale(0.98); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+      @keyframes pulseSoft { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-1px); } }
+      @keyframes confettiFall { 0% { transform: translateY(-10px) rotate(0deg); opacity: 1; } 100% { transform: translateY(520px) rotate(720deg); opacity: 0; } }
+      @keyframes balloonFloat { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-220px); opacity: 0; } }
+      .bubble { animation: bubbleRise 2s ease-out forwards; }
+      .slide-in { animation: slideIn 0.35s ease-out forwards; }
+      .modal-pop { animation: modalPop 0.22s ease-out; }
+      .pulse-soft { animation: pulseSoft 1.7s ease-in-out infinite; }
+      .confetti { animation: confettiFall 3s ease-in forwards; position: fixed; }
+      .balloon { animation: balloonFloat 3s ease-out forwards; position: fixed; font-size: 2rem; }
+
+      /* ===== Header (solid #130F26, no teal gradients) ===== */
+      .header-clinical{
+        background: var(--ink);
+        border-bottom: 1px solid rgba(255,255,255,0.10);
+      }
+      .header-pill{
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.16);
+      }
+      .brand-badge{
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.16);
+      }
+
+      /* Cards / buttons */
+      .lab-card{
+        background: var(--surface);
+        box-shadow: 0 10px 34px rgba(2, 8, 23, 0.08);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        transition: transform .18s ease, box-shadow .18s ease;
+      }
+      .lab-card:hover{
+        transform: translateY(-2px);
+        box-shadow: 0 16px 44px rgba(2, 8, 23, 0.10);
+      }
+
+      .chip{
+        background: rgba(0,123,254,0.10);
+        color: #0b2a66;
+        border: 1px solid rgba(0,123,254,0.25);
+      }
+      .btn-primary{ background: var(--primary); color: #fff; }
+      .btn-primary:hover{ background: var(--primary-2); }
+      .btn-secondary{ background: var(--ink); color:#fff; }
+      .btn-secondary:hover{ filter: brightness(1.08); }
+      .btn-ink{ background: var(--ink); color:#fff; }
+      .btn-ink:hover{ filter: brightness(1.08); }
+
+      /* Progress */
+      .progress-step { transition: all 0.2s ease; }
+      .progress-step.active { background: var(--primary); color: white; }
+      .progress-step.completed { background: #16a34a; color: white; }
+
+      /* Lab equipment */
+      .balance-display{ background: #061021; box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5); }
+      .cylinder{ background: rgba(255,255,255,0.75); border: 3px solid rgba(100,116,139,0.55); }
+      .water{ background: rgba(0, 123, 254, 0.46); transition: height 1s ease-out; }
+      .granule-layer{ transition: height 0.8s ease-out, transform 0.5s ease-out; }
+
+      /* Sample cards */
+      .sample-btn{ transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+      .sample-btn:hover{ transform: translateY(-2px); box-shadow: 0 12px 26px rgba(2, 8, 23, 0.10); border-color: rgba(0,123,254,0.35); }
+      .sample-btn.selected{ box-shadow: 0 0 0 3px rgba(0,123,254,0.25); border-color: rgba(0,123,254,0.55) !important; }
+
+      .info-card{
+        background: rgba(0,123,254,0.06);
+        border-left: 4px solid var(--primary);
+      }
+
+      /* Beaker */
+      .beaker{
+        position:absolute;
+        width:104px;
+        height:130px;
+        border-radius: 18px 18px 22px 22px;
+        background: rgba(255,255,255,0.88);
+        border: 2px solid rgba(100,116,139,0.55);
+        box-shadow: 0 18px 28px rgba(0,0,0,0.12), inset 0 2px 14px rgba(255,255,255,0.6);
+        cursor: grab;
+        touch-action: none;
+        user-select:none;
+        transform: translate3d(0,0,0);
+      }
+      .beaker:active{ cursor: grabbing; }
+      .beaker .lip{
+        position:absolute; top:-6px; left:10px; right:10px;
+        height:10px; border-radius:12px;
+        background: rgba(255,255,255,0.8);
+        border: 2px solid rgba(100,116,139,0.45);
+      }
+      .beaker .spout{
+        position:absolute; top:-5px; right:12px;
+        width:22px; height:18px;
+        border-radius: 0 16px 16px 16px;
+        background: rgba(255,255,255,0.6);
+        border-right: 2px solid rgba(100,116,139,0.4);
+        border-top: 2px solid rgba(100,116,139,0.4);
+      }
+      .beaker .label{
+        position:absolute; left:10px; right:10px; bottom:10px;
+        height:28px; border-radius:10px;
+        background: rgba(255,255,255,0.62);
+        border: 1px solid rgba(148,163,184,0.6);
+        display:flex; align-items:center; justify-content:center;
+        font-size: 11px; font-weight: 800;
+        color: rgba(15,23,42,0.78);
+      }
+      .beaker .glass-highlight{
+        position:absolute; top:14px; left:10px;
+        width:18px; height:92px;
+        border-radius: 14px;
+        background: rgba(255,255,255,0.62);
+        opacity: .55;
+        pointer-events:none;
+      }
+      .beaker .granules{
+        position:absolute;
+        left:10px; right:10px; bottom:42px;
+        height:54px;
+        border-radius: 12px 12px 16px 16px;
+        background: rgba(245, 158, 11, 0.45);
+        overflow:hidden;
+        box-shadow: inset 0 10px 18px rgba(0,0,0,0.08);
+        transition: transform 350ms ease, height 400ms ease, filter 350ms ease, background 200ms ease;
+      }
+      .beaker .granules::before{
+        content:"";
+        position:absolute;
+        inset:-20px;
+        background-image:
+          radial-gradient(rgba(0,0,0,0.20) 18%, transparent 20%),
+          radial-gradient(rgba(255,255,255,0.26) 18%, transparent 20%),
+          radial-gradient(rgba(0,0,0,0.14) 18%, transparent 20%);
+        background-size: 12px 12px, 10px 10px, 14px 14px;
+        background-position: 0 0, 5px 6px, 8px 2px;
+        opacity: 0.38;
+        transform: rotate(6deg);
+      }
+      .beaker-shadow{
+        position:absolute;
+        width:110px; height:24px;
+        border-radius: 999px;
+        background: rgba(0,0,0,0.18);
+        filter: blur(8px);
+        pointer-events:none;
+        opacity: 0.55;
+      }
+      .granule-stream{
+        position:absolute;
+        width:10px;
+        height:0px;
+        border-radius: 10px;
+        opacity: 0;
+        transform-origin: top;
+        filter: blur(0.2px);
+      }
+      .meniscus-curve{
+        position:absolute;
+        left:3px; right:3px;
+        height:8px;
+        border-radius: 0 0 999px 999px;
+        background: rgba(0, 123, 254, 0.16);
+        opacity: 0;
+        transition: opacity 400ms ease;
+        pointer-events:none;
+      }
+      .snap-hint{
+        position:absolute;
+        inset:0;
+        border-radius:999px;
+        border: 3px dashed rgba(0,123,254,0.25);
+        opacity:0;
+        transition: opacity 200ms ease;
+        pointer-events:none;
+      }
+
+      /* Tamper */
+      .tamper{
+        position:absolute;
+        width:26px;
+        height:170px;
+        right:14px;
+        top:20px;
+        cursor: grab;
+        touch-action:none;
+        user-select:none;
+        transform: translate3d(0,0,0);
+        z-index:10;
+      }
+      .tamper:active{ cursor: grabbing; }
+      .tamper .handle{ position:absolute; top:0; left:2px; right:2px; height:46px; border-radius:14px; background:#334155; box-shadow: 0 10px 18px rgba(15,23,42,0.15); }
+      .tamper .rod{ position:absolute; top:36px; left:11px; width:4px; height:100px; border-radius:999px; background:#cbd5e1; box-shadow: inset 0 0 6px rgba(255,255,255,0.45); }
+      .tamper .foot{ position:absolute; bottom:0; left:0; right:0; height:18px; border-radius:8px; background:#94a3b8; box-shadow: 0 8px 16px rgba(15,23,42,0.14); }
+
+      .locked { pointer-events:none; filter: grayscale(0.1) opacity(0.7); }
+      .pack-legend{
+        background: rgba(0,123,254,0.06);
+        border: 1px solid rgba(148,163,184,0.35);
+      }
+
+      /* ===== Start Modal Redesign (ONE button + time emoji) ===== */
+      .start-hero-bg{
+        background:
+          radial-gradient(1200px 500px at 15% 10%, rgba(0,123,254,0.55), transparent 60%),
+          radial-gradient(900px 500px at 90% 20%, rgba(19,15,38,0.70), transparent 55%),
+          radial-gradient(800px 450px at 40% 100%, rgba(34,197,94,0.25), transparent 55%),
+          linear-gradient(135deg, rgba(19,15,38,0.96), rgba(0,60,120,0.92));
+        animation: startBgMove 6s ease-in-out infinite alternate;
+      }
+      @keyframes startBgMove{
+        0% { transform: scale(1) translateY(0); filter: saturate(1.05); }
+        100% { transform: scale(1.03) translateY(-4px); filter: saturate(1.2); }
+      }
+      .start-glow-1{
+        background: radial-gradient(circle, rgba(0,123,254,0.55) 0%, transparent 60%);
+        filter: blur(2px);
+        opacity: 0.9;
+      }
+      .start-glow-2{
+        background: radial-gradient(circle, rgba(34,197,94,0.30) 0%, transparent 62%);
+        filter: blur(2px);
+        opacity: 0.85;
+      }
+      .start-icon-wrap{
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 18px 50px rgba(0,0,0,0.28), inset 0 1px 12px rgba(255,255,255,0.08);
+      }
+      .start-cta{
+        background: linear-gradient(90deg, rgba(0,123,254,1), rgba(0,180,255,0.95));
+        color: white;
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 16px 40px rgba(0,123,254,0.35);
+      }
+      .start-cta:hover{
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+        box-shadow: 0 22px 52px rgba(0,123,254,0.42);
+      }
+      .start-cta:active{
+        transform: translateY(0px) scale(0.99);
+      }
+      .start-shine{
+        background: radial-gradient(900px 120px at 50% 100%, rgba(255,255,255,0.16), transparent 60%);
+        pointer-events: none;
+      }
+
+      .density-formula-card{
+  background:#F0F5FD;
+}
+    </style>
+  </head>
+
+  <body class="h-full overflow-auto">
+    <div id="app-wrapper" class="min-h-full w-full">
+      <!-- Header -->
+      <header class="header-clinical">
+        <div class="max-w-6xl mx-auto py-4 px-6 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="brand-badge w-11 h-11 rounded-2xl flex items-center justify-center shadow-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><path fill="#fff" d="M271.156 21.69c3.104 15.678 10.353 29.902 20.57 41.44c-18.96 10.052-31.94 29.997-31.94 52.864c0 32.917 26.883 59.803 59.8 59.803s59.803-26.887 59.803-59.803a59.3 59.3 0 0 0-5.404-24.746c35.056-6.764 62.7-34.533 69.625-69.56h-96.665c3.54 19.194 19.997 33.765 40.225 33.765c9.56 0 18.28-3.258 25.195-8.717c-12.604 16.636-32.477 27.407-54.98 27.407c-32.44 0-59.404-22.38-67.016-52.454h-19.214zm-89.506 5.488c-25.3 0-46.007 20.71-46.007 46.008s20.71 46.007 46.007 46.007c25.3 0 46.01-20.71 46.01-46.007c0-25.3-20.71-46.008-46.01-46.008m0 18.685c15.2 0 27.325 12.123 27.325 27.323s-12.123 27.324-27.325 27.324c-15.2 0-27.322-12.125-27.322-27.324s12.12-27.323 27.322-27.323m125.352 30.963a87.7 87.7 0 0 0 15.37 8.666c-5.433 4.442-8.903 11.193-8.903 18.756c0 13.377 10.84 24.22 24.217 24.22c10.55 0 19.52-6.75 22.84-16.165c.107 1.216.172 2.445.172 3.69a40.973 40.973 0 0 1-41.114 41.114a40.973 40.973 0 0 1-41.113-41.113c0-18.42 11.927-33.89 28.53-39.168zm-86.85 65.533c-21.193 0-38.574 17.38-38.574 38.574s17.38 38.574 38.574 38.574s38.575-17.382 38.575-38.574c0-21.194-17.382-38.575-38.575-38.575zm0 18.693c11.09 0 19.88 8.79 19.88 19.88s-8.79 19.88-19.88 19.88s-19.88-8.79-19.88-19.88s8.79-19.88 19.88-19.88m4.57 75.523c-9.782 0-17.708 7.926-17.708 17.705c0 9.34 7.234 16.97 16.4 17.642v55.87c-28.58 36.404-82.428 105.22-82.428 105.22l-.402.513l-.326.565c-3.052 5.275-6.05 12.682-6.05 21.627c0 21.806 18.014 39.72 39.72 39.72h164.03c21.61 0 39.722-17.74 39.722-39.72c0-10.147-4.44-17.756-6.705-21.65l-.336-.575l-82.17-103.81v-57.895c8.58-1.23 15.18-8.587 15.18-17.506c0-9.778-7.928-17.704-17.707-17.704s-17.71 7.926-17.71 17.705c0 2.573.562 5.01 1.548 7.214v74.69l38.976 49.238H201.988c13.525-17.267 27.954-35.69 38.12-48.635l1.996-2.54V257.62c.206-1.082.326-2.196.326-3.34c0-9.778-7.93-17.704-17.71-17.704z"/></svg>
+            </div>
+            <div>
+              <h1 id="main-title" class="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
+                Measuring Density of Granules
+              </h1>
+              <p id="subtitle" class="text-white/70 text-sm mt-1 font-extrabold">Virtual Lab Simulation</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="header-pill rounded-xl px-4 py-2">
+              <div class="text-[11px] font-extrabold opacity-80 text-white/70">TIME</div>
+              <div id="timer" class="text-xl font-extrabold tabular-nums text-white">6:00</div>
+            </div>
+            <button id="open-start-modal" class="btn-primary px-4 py-2 rounded-xl font-extrabold shadow-sm hover:shadow transition">
+              Start
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Progress Bar -->
+      <div class="bg-white shadow-sm py-3 px-6 border-b border-slate-200">
+        <div class="max-w-6xl mx-auto">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="goToScene(0)" class="progress-step active flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold" data-step="0">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">1</span>
+              <span class="hidden sm:inline">Mass</span>
+            </button>
+            <div class="flex-1 h-1 bg-slate-200 rounded"></div>
+            <button onclick="goToScene(1)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700" data-step="1">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">2</span>
+              <span class="hidden sm:inline">Volume</span>
+            </button>
+            <div class="flex-1 h-1 bg-slate-200 rounded"></div>
+            <button onclick="goToScene(2)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700" data-step="2">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">3</span>
+              <span class="hidden sm:inline">Packing</span>
+            </button>
+            <div class="flex-1 h-1 bg-slate-200 rounded"></div>
+            <button onclick="goToScene(3)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700" data-step="3">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">4</span>
+              <span class="hidden sm:inline">Calculate</span>
+            </button>
+            <div class="flex-1 h-1 bg-slate-200 rounded"></div>
+            <button onclick="goToScene(4)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700" data-step="4">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">5</span>
+              <span class="hidden sm:inline">Results</span>
+            </button>
+            <div class="flex-1 h-1 bg-slate-200 rounded"></div>
+            <button onclick="goToScene(5)" class="progress-step flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold bg-slate-100 text-slate-700" data-step="5">
+              <span class="w-6 h-6 rounded-full bg-current flex items-center justify-center text-xs">6</span>
+              <span class="hidden sm:inline">Quiz</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <main class="max-w-6xl mx-auto p-6">
+        <!-- Scene 0: Mass -->
+        <section id="scene-mass" class="scene">
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="lab-card rounded-2xl p-6">
+              <div class="flex items-start justify-between gap-3">
+                <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="none" stroke="#007BFE" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="2" stroke-width="4"><path d="M35 25a32.23 32.23 0 0 0-22 0l-1-11c7-3 17-3 24 0zm-11-2l-3-5"/><path d="M42 39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3z"/><path d="M29 23.455a32.2 32.2 0 0 0-10 0"/></g></svg>
+                  
+                  Digital Balance
+                </h3>
+                <span class="chip px-3 py-1 rounded-full text-xs font-extrabold">Simulation</span>
+              </div>
+
+              <div class="relative bg-white rounded-xl p-6 mb-4 border border-slate-200" id="mass-lab-area">
+                <div class="relative mx-auto w-64">
+                  <div class="balance-display rounded-lg p-4 mb-4 text-center">
+                    <div class="text-emerald-300 text-xs mb-1 font-extrabold tracking-widest">MASS (g)</div>
+                    <div id="mass-display" class="text-emerald-300 text-4xl font-mono font-bold tabular-nums">0.00</div>
+                  </div>
+
+                  <div class="relative">
+                    <div
+                      id="balance-pan"
+                      class="bg-slate-200 rounded-full w-48 h-48 mx-auto border-4 border-slate-400 shadow-inner flex items-center justify-center overflow-hidden"
+                    >
+                      <div class="snap-hint" id="pan-snap-hint"></div>
+                      <div id="sample-on-pan" class="w-32 h-32 rounded-full hidden"></div>
+                    </div>
+                    <div class="w-4 h-8 bg-slate-600 mx-auto"></div>
+                    <div class="w-32 h-3 bg-slate-900 mx-auto rounded"></div>
+                  </div>
+                </div>
+
+                <div class="absolute left-6 bottom-6 w-40 h-40 pointer-events-none" aria-hidden="true">
+                  <div class="beaker-shadow" id="beaker-shadow-mass" style="left: 10px; bottom: 18px; opacity: 0;"></div>
+                </div>
+
+                <div id="beaker-mass" class="beaker hidden" style="left: 26px; bottom: 22px; z-index: 20;">
+                  <div class="lip"></div>
+                  <div class="spout"></div>
+                  <div class="glass-highlight"></div>
+                  <div id="beaker-granules-mass" class="granules"></div>
+                  <div id="beaker-label-mass" class="label">Beaker</div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <p class="text-slate-700 font-extrabold">Click a sample to put it in the beaker:</p>
+
+                <div class="grid grid-cols-2 gap-3" id="sample-buttons">
+                  <button onclick="selectSample('sand')" class="sample-btn bg-white rounded-xl p-4 text-center border-2 border-slate-200 relative overflow-hidden" data-sample="sand">
+                    <div class="absolute bottom-0 left-0 right-0 h-1" style="background:#C2A56B"></div>
+                    <div class="text-3xl mb-2 flex items-center justify-center">
+
+                      <svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 24 24"><path fill="none" stroke="#C2A56B" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2 4h20M3 8.01l.01-.011M3 16.01l.01-.011M6 12.01l.01-.011M6 20.01l.01-.011M9 8.01l.01-.011M9 16.01l.01-.011M12 12.01l.01-.011M12 20.01l.01-.011M15 8.01l.01-.011M15 16.01l.01-.011M18 12.01l.01-.011M18 20.01l.01-.011M21 8.01l.01-.011M21 16.01l.01-.011"/></svg>
+                    </div>
+                    <div class="font-extrabold text-slate-900">Sand</div>
+                    <div class="text-xs text-slate-500">Sandy granules</div>
+                  </button>
+
+                  <button onclick="selectSample('rice')" class="sample-btn bg-white rounded-xl p-4 text-center border-2 border-slate-200 relative overflow-hidden" data-sample="rice">
+                    <div class="absolute bottom-0 left-0 right-0 h-1" style="background:#F5F5DC"></div>
+                    <div class="text-3xl mb-2 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path fill="#e4e3e3" d="M62.09 53.723c0 5.307-13.476 9.611-30.1 9.611c-16.614.002-30.09-4.307-30.09-9.611c0-5.302 13.474-9.606 30.09-9.606c16.623 0 30.1 4.304 30.1 9.606"/><path fill="#b9babc" d="M56.07 53.723c0 4.248-10.777 7.689-24.07 7.689c-13.292 0-24.07-3.441-24.07-7.689c0-4.242 10.779-7.686 24.07-7.686c13.298 0 24.07 3.443 24.07 7.686"/><path fill="#e4e3e3" d="M56.923 24.406c0-10.389-11.151-3.34-24.921-3.34s-24.926-7.05-24.926 3.34c0 10.373 11.156 30.824 24.926 30.824s24.921-20.451 24.921-30.824"/><path fill="#cccccd" d="M25.17 21.453c.07-.327.17-.575.259-.859c-10.573-1.387-18.355-4.854-18.355 3.814C7.074 34.781 18.23 55.23 32 55.23c1.355 0 2.676-.248 3.975-.615c-8.677-8.22-12.597-25.01-10.805-33.16"/><path fill="#b9babc" d="M56.775 23.319c0 6.363-11.09 11.514-24.771 11.514c-13.687 0-24.776-5.151-24.776-11.514c.001-6.356 11.09-11.51 24.776-11.51c13.68.001 24.771 5.154 24.771 11.51"/><path fill="#efefef" d="m56.13 23.922l-.033-.285C54.345 11.189 44.272 1.642 32.106 1.642c-11.673 0-21.418 8.793-23.735 20.503a27 27 0 0 0-.425 3.102c1.073 5.37 11.429 9.585 24.06 9.585c13.338 0 24.15-4.704 24.15-10.506a6 6 0 0 0-.025-.404"/><path fill="#d3d4d5" d="M16.607 16.897c.102.754.371 1.454.624 2.151c.193.535.842.646 1.224.381c.455-.316.511-.919.32-1.449c-.193-.532-.365-1.072-.443-1.645c-.08-.57-.668-.883-1.099-.742c-.51.166-.702.734-.626 1.304m1.143-8.429c.104.755.372 1.455.625 2.151c.193.536.843.646 1.224.383c.457-.317.512-.92.321-1.449c-.193-.534-.365-1.073-.443-1.646c-.081-.57-.667-.883-1.099-.742c-.512.166-.703.733-.628 1.303"/><path fill="#b8babc" d="M22.1 10.847c-.011.004-.296.053-.112.023c-.088.017-.174.02-.262.032a8 8 0 0 0-.765.125c-.481.105-.747.783-.626 1.307c.14.59.622.845 1.101.738c.01 0 .3-.052.115-.023c.085-.014.175-.021.263-.034c.251-.032.51-.064.76-.122c.482-.105.748-.785.628-1.308c-.138-.59-.622-.844-1.102-.738M9.907 19.95c-.097.376-.108.785-.108 1.183c0 .577.408 1.058.894 1.058c.49 0 .893-.481.893-1.058q-.002-.213.007-.42c.004-.079.032-.299-.01.034c.01-.079.029-.156.048-.236c.146-.553-.166-1.155-.623-1.301c-.484-.16-.956.186-1.101.74"/><path fill="#d0d0d0" d="M14.72 27.304c1.086.346 2.174.708 3.271.994c1.125.292 1.603-1.755.477-2.048c-1.1-.286-2.186-.644-3.275-.995c-1.113-.352-1.586 1.691-.473 2.049"/><path fill="#d5d5d5" d="M13.333 20.783c.204.792.564 1.446.991 2.093c.302.454.951.373 1.266 0c.373-.446.301-1.045 0-1.499c.105.158-.071-.12-.071-.12c-.076-.118-.139-.24-.203-.363a5 5 0 0 1-.181-.396c.045.106-.066-.234-.079-.28c-.142-.551-.623-.898-1.102-.739c-.458.151-.763.75-.621 1.304"/><path fill="#d0d0d0" d="M25 14.721c1.228-.642 2.43-1.344 3.657-1.988c1.053-.549.142-2.378-.902-1.83c-1.228.641-2.434 1.344-3.655 1.987c-1.056.551-.144 2.378.9 1.831"/><path fill="#b8babc" d="m31.44 12.764l2.744 1.083c1.098.435 1.563-1.614.476-2.043q-1.371-.545-2.741-1.085c-1.099-.435-1.565 1.614-.479 2.045m-4.904 6.052c-.407.24-.824.45-1.22.724c-.417.292-.567.95-.32 1.452c.247.497.806.673 1.226.381c.39-.274.812-.485 1.217-.724c.439-.255.557-.98.322-1.45c-.26-.525-.786-.636-1.225-.383m4.445-15.742c-.407.24-.824.449-1.221.724c-.418.292-.565.95-.318 1.452c.247.497.805.673 1.225.38c.389-.274.811-.485 1.216-.724c.44-.255.557-.98.323-1.45c-.26-.524-.786-.635-1.225-.382"/><path fill="#d0d0d0" d="M20.2 21.13c.47.982 1.088 1.882 1.919 2.456c.998.69 1.897-1.144.905-1.832c-.571-.393-.957-1.021-1.28-1.695c-.567-1.191-2.113-.121-1.544 1.071m1.462-4.276c.471.981 1.088 1.881 1.919 2.455c.999.69 1.899-1.144.905-1.832c-.571-.392-.956-1.021-1.279-1.694c-.568-1.191-2.112-.122-1.545 1.071M26 9.589c.912-.363 1.805-.794 2.741-1.082c1.117-.344.642-2.391-.474-2.045c-.936.291-1.829.719-2.741 1.083c-1.086.439-.62 2.486.474 2.044M35.757 7.7c1.958 1 3.974 1.781 5.999 2.548c1.104.416 1.573-1.63.479-2.045c-1.877-.71-3.764-1.405-5.575-2.333c-1.049-.537-1.961 1.293-.903 1.83"/><path fill="#b8babc" d="M43.18 15.415c-.35.406-.69.67-1.188 1.01c-.423.288-.565.954-.321 1.449c.249.502.803.671 1.223.38c.557-.378 1.096-.807 1.553-1.339c.35-.404.345-1.094 0-1.499c-.349-.413-.922-.403-1.267-.001m-1.575-4.471c-.35.405-.69.669-1.19 1.01c-.419.289-.563.954-.317 1.449c.248.502.801.671 1.221.38c.558-.379 1.096-.807 1.554-1.338c.349-.405.343-1.096 0-1.499c-.352-.413-.92-.403-1.268-.002"/><path fill="#d3d4d5" d="M34.939 15.997c-.096.376-.107.79-.107 1.182c0 .579.406 1.061.896 1.061c.486 0 .888-.482.888-1.061c0-.126.007-.253.009-.38q.006-.106.018-.203c-.027.328 0 .044.021-.036c.141-.554-.164-1.156-.625-1.304c-.476-.158-.956.189-1.1.741m1.371-5.59c-.097.376-.107.79-.107 1.182c0 .579.406 1.061.895 1.061s.891-.482.891-1.061c0-.126.006-.253.008-.381a3 3 0 0 1 .016-.203c-.025.328.002.044.023-.035c.141-.555-.165-1.156-.625-1.304c-.48-.158-.96.189-1.101.741"/><path fill="#b8babc" d="M28.887 16.38c.208.724.52 1.316.913 1.913c.305.454.953.373 1.264 0c.376-.442.298-1.045 0-1.497c.11.162-.054-.098-.061-.109a4 4 0 0 1-.176-.326q-.082-.168-.154-.341q-.063-.168-.006-.017l-.059-.185c-.161-.548-.606-.905-1.098-.741c-.446.143-.781.758-.623 1.303m.153 10.924c.594.192 1.217.308 1.835.219c.481-.072.894-.431.894-1.06c0-.526-.41-1.13-.894-1.061c-.493.072-.893.01-1.36-.146c-1.116-.361-1.588 1.684-.475 2.048m-7.711.986c1.066 1.061 2.337 1.212 3.68 1.214c1.154 0 1.154-2.119 0-2.119c-.801-.004-1.761.055-2.415-.594c-.875-.875-2.148.622-1.265 1.499"/><path fill="#d5d5d5" d="M34.15 21.677c.765-.004 1.525-.007 2.283-.091c.486-.054.896-.443.896-1.062c0-.536-.409-1.112-.896-1.057c-.758.082-1.52.086-2.283.086c-1.155 0-1.155 2.124 0 2.124m11.1-7.325c.218.432.435.863.685 1.266c.291.462.769.694 1.226.379c.385-.27.61-.985.323-1.453c-.254-.4-.471-.833-.688-1.265c-.252-.493-.799-.676-1.224-.377c-.421.289-.575.952-.322 1.45M43.531 7.94c.219.432.437.863.687 1.266c.291.462.767.694 1.224.379c.388-.27.613-.984.324-1.453c-.252-.4-.47-.833-.688-1.265c-.252-.493-.799-.676-1.225-.377c-.417.289-.572.953-.322 1.45"/><path fill="#d3d4d5" d="M48.52 21.467c-.406.394-.863.769-1.344 1.097c-.996.688-.098 2.518.903 1.832a13 13 0 0 0 1.704-1.43c.377-.369.318-1.12 0-1.499c-.372-.44-.89-.366-1.263 0M37.73 27.08c-.344.198-.717.384-1.073.395c-.487.016-.892.471-.892 1.061c0 .565.404 1.078.892 1.061c.708-.022 1.347-.317 1.976-.687c.436-.254.555-.978.32-1.451c-.26-.523-.785-.636-1.223-.379M32.697 6.844c-.343.198-.716.384-1.072.396c-.487.015-.891.47-.891 1.06c0 .565.406 1.077.891 1.061c.707-.022 1.348-.317 1.975-.688c.438-.254.555-.978.321-1.451c-.26-.522-.784-.635-1.224-.378"/><path fill="#d5d5d5" d="M40.624 23.764c.358.269.791.406 1.211.414c.49.013.894-.489.894-1.059c0-.587-.404-1.048-.894-1.061c-.063 0-.233-.026.041.019a1 1 0 0 1-.157-.042a1 1 0 0 1-.156-.06c.244.108.021 0-.037-.042c-.412-.308-.984-.107-1.223.376c-.252.516-.088 1.146.321 1.455M35.15 4.922c.359.268.791.405 1.211.413c.492.013.895-.488.895-1.06c0-.587-.407-1.047-.895-1.059c-.063 0-.232-.027.041.019c-.051-.011-.104-.021-.156-.042a1 1 0 0 1-.157-.061c.244.109.021 0-.038-.042c-.411-.308-.982-.107-1.22.376c-.256.517-.092 1.146.319 1.456"/><path fill="#d3d4d5" d="M46.859 19.392c.668-.1 1.338-.189 1.988-.399c1.112-.357.639-2.404-.474-2.042c-.498.16-1 .249-1.515.322c-.481.07-.895.425-.895 1.061c.004.523.416 1.135.896 1.058m4.401-1.232c.152.542.299 1.085.456 1.629c.151.546.608.9 1.101.742c.451-.149.776-.756.623-1.304c-.151-.54-.303-1.087-.459-1.627c-.151-.548-.609-.898-1.099-.743c-.452.15-.778.758-.622 1.303m-2.86-6.04c.151.542.299 1.085.455 1.629c.151.547.609.901 1.101.742c.45-.149.778-.756.622-1.304c-.15-.54-.301-1.087-.459-1.627c-.151-.548-.609-.898-1.098-.743c-.452.15-.778.758-.621 1.303"/><path fill="#b8babc" d="M37.578 19.338c.32.227.65.431.988.63c.438.258.965.142 1.226-.381c.233-.472.114-1.193-.321-1.45a13 13 0 0 1-.988-.633c-.422-.294-.981-.115-1.229.382c-.242.504-.094 1.156.324 1.452"/><path fill="#d3d4d5" d="M43.826 29.2a8.6 8.6 0 0 0 2.345-1.279c.963-.745.065-2.583-.903-1.831a7.1 7.1 0 0 1-1.92 1.067c-1.095.4-.625 2.448.478 2.043"/><path fill="#b8babc" d="M52.35 24.557q.074-.148.162-.287q.092-.147-.01.006l.098-.137c.147-.211.303-.417.445-.63c.307-.448.375-1.061 0-1.5c-.316-.378-.959-.452-1.263 0c-.334.484-.698.943-.976 1.478c-.258.493-.096 1.164.321 1.449c.427.299.966.113 1.223-.379M15.343 13.441c-.056.036-.116.068-.171.101c-.045.028-.313.169-.081.057q-.255.12-.526.189c-.475.123-.747.771-.624 1.303c.134.581.624.865 1.101.741c.421-.108.815-.33 1.204-.558c.436-.258.55-.977.32-1.448c-.259-.524-.788-.639-1.223-.385m8.438 9.919c-.483.095-.968.177-1.447.272c-.483.092-.747.791-.624 1.304c.137.602.618.834 1.099.741c.481-.096.961-.177 1.446-.271c.483-.095.744-.793.627-1.302c-.141-.604-.622-.838-1.101-.744"/><path fill="#d0d0d0" d="M17.15 24.2c.339.879 1.085 1.256 1.833 1.48c.469.141.966-.175 1.096-.741c.127-.549-.153-1.163-.623-1.304c-.123-.038-.246-.074-.36-.118c-.047-.018-.09-.032-.136-.053c-.214-.09.171.099-.026-.018a1 1 0 0 1-.11-.072c-.179-.129.138.153-.015-.012c-.152-.168.1.193-.019-.018a1.3 1.3 0 0 1-.095-.216c-.205-.527-.836-.653-1.227-.383c-.449.319-.52.931-.318 1.455"/><path fill="#d3d4d5" d="M11.278 24.953c.307.34.68.514 1.08.631c.473.147.967-.172 1.103-.737c.126-.548-.153-1.164-.626-1.304c-.109-.034-.222-.069-.328-.116c-.178-.075.188.11.032.014c-.026-.02-.052-.035-.078-.056q.183.176.082.069c-.355-.393-.91-.419-1.265 0c-.334.398-.355 1.103 0 1.499M22.251 6.914c.306.338.679.514 1.08.631c.473.147.966-.172 1.102-.738c.125-.547-.153-1.165-.626-1.304a3 3 0 0 1-.328-.115c-.178-.074.189.109.034.014l-.081-.056q.184.175.083.069c-.355-.394-.909-.418-1.263 0c-.336.398-.357 1.103-.001 1.499"/><path fill="#d0d0d0" d="M32.709 30.01c1.01-.466 1.764-1.296 2.602-2.077c.383-.359.315-1.126 0-1.501c-.375-.442-.881-.357-1.264 0c-.57.534-1.123 1.217-1.813 1.534c-.451.21-.764.704-.626 1.303c.121.514.644.951 1.101.741m6.173-6.751a46 46 0 0 0-3.282-.401c-1.149-.105-1.143 2.02 0 2.121c.938.086 1.875.172 2.811.324c.48.079.957-.13 1.099-.741c.115-.502-.144-1.223-.628-1.303"/><path fill="#d3d4d5" d="M32.04 23.311a9 9 0 0 1 .303-1.263c.18-.537-.189-1.164-.624-1.303c-.508-.168-.921.202-1.097.738a8.5 8.5 0 0 0-.308 1.265c-.096.567.135 1.142.626 1.303c.446.146 1-.174 1.1-.74"/></svg>
+                    </div>
+                    <div class="font-extrabold text-slate-900">Rice</div>
+                    <div class="text-xs text-slate-500">Ivory grains</div>
+                  </button>
+
+                  <button onclick="selectSample('salt')" class="sample-btn bg-white rounded-xl p-4 text-center border-2 border-slate-200 relative overflow-hidden" data-sample="salt">
+                    <div class="absolute bottom-0 left-0 right-0 h-1 border-t border-slate-200" style="background:#F8FAFC"></div>
+                    <div class="text-3xl mb-2">🧂</div>
+                    <div class="font-extrabold text-slate-900">Salt</div>
+                    <div class="text-xs text-slate-500">Crystal grains</div>
+                  </button>
+
+                  <button onclick="selectSample('maize')" class="sample-btn bg-white rounded-xl p-4 text-center border-2 border-slate-200 relative overflow-hidden" data-sample="maize">
+                    <div class="absolute bottom-0 left-0 right-0 h-1" style="background:#FACC15"></div>
+                    <div class="text-3xl mb-2">🌽</div>
+                    <div class="font-extrabold text-slate-900">Maize</div>
+                    <div class="text-xs text-slate-500">Golden kernels</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="lab-card rounded-2xl p-6">
+                <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><path fill="#007BFE" fill-rule="evenodd" d="m16.394 2.021l.066.018c1.1.295 1.971.528 2.656.776c.701.253 1.273.542 1.744.983a4.75 4.75 0 0 1 1.378 2.389c.147.628.112 1.268-.02 2.001c-.127.718-.36 1.589-.655 2.688l-.536 1.999c-.294 1.099-.528 1.97-.775 2.656c-.254.7-.543 1.272-.984 1.743a4.75 4.75 0 0 1-2.302 1.358a4.75 4.75 0 0 1-1.106 1.567c-.471.441-1.043.73-1.744.984c-.685.248-1.556.481-2.655.776l-.067.018c-1.1.294-1.97.527-2.688.656c-.733.131-1.373.166-2.002.02a4.75 4.75 0 0 1-2.388-1.38c-.44-.47-.73-1.042-.984-1.743c-.247-.685-.48-1.556-.775-2.656l-.536-1.998c-.294-1.1-.528-1.97-.656-2.688c-.131-.733-.166-1.373-.02-2.002a4.75 4.75 0 0 1 1.38-2.388c.47-.44 1.042-.73 1.743-.984c.685-.247 1.556-.48 2.655-.775l.034-.01l.751-.2c.392-1.399.736-2.388 1.408-3.105a4.75 4.75 0 0 1 2.388-1.379c.629-.146 1.268-.111 2.002.02c.717.128 1.588.362 2.688.656M7.455 7.503c-1.093.293-1.876.505-2.478.722c-.61.22-.967.424-1.227.668a3.25 3.25 0 0 0-.944 1.634c-.08.348-.079.76.036 1.397c.115.647.332 1.457.637 2.597l.518 1.932c.305 1.14.523 1.95.746 2.567c.22.61.424.968.668 1.228a3.25 3.25 0 0 0 1.634.944c.347.08.76.078 1.397-.036c.647-.115 1.457-.332 2.597-.637c1.14-.306 1.95-.523 2.568-.747c.609-.22.967-.424 1.227-.667q.207-.195.376-.419a10 10 0 0 1-.554-.095c-.672-.134-1.48-.35-2.475-.617l-.058-.015c-1.099-.295-1.97-.528-2.655-.776c-.701-.253-1.273-.542-1.744-.983a4.75 4.75 0 0 1-1.379-2.389c-.146-.628-.111-1.268.02-2.001c.128-.718.362-1.589.656-2.688zm5.987-4.661c-.638-.115-1.05-.117-1.397-.036a3.25 3.25 0 0 0-1.634.944c-.436.465-.705 1.185-1.171 2.893l-.243.902l-.518 1.932c-.305 1.14-.522 1.95-.637 2.597c-.115.637-.117 1.05-.036 1.397a3.25 3.25 0 0 0 .944 1.634c.26.244.618.447 1.227.668c.618.223 1.428.44 2.568.746c1.025.275 1.785.478 2.403.6c.615.123 1.033.153 1.375.111q.112-.015.216-.038a3.25 3.25 0 0 0 1.634-.944c.244-.26.448-.618.668-1.227c.223-.618.44-1.428.746-2.568l.518-1.932c.305-1.14.522-1.95.637-2.597c.114-.637.117-1.05.036-1.397a3.25 3.25 0 0 0-.944-1.634c-.26-.244-.618-.447-1.227-.668c-.619-.223-1.428-.44-2.568-.746c-1.14-.305-1.95-.522-2.597-.637m-2.39 6.964a.75.75 0 0 1 .919-.53l4.83 1.294a.75.75 0 0 1-.389 1.448l-4.83-1.294a.75.75 0 0 1-.53-.918m-.777 2.898a.75.75 0 0 1 .92-.53l2.897.776a.75.75 0 0 1-.388 1.449l-2.898-.777a.75.75 0 0 1-.53-.918" clip-rule="evenodd"/></svg>
+                  
+                  Instructions</h3>
+                <ol class="space-y-3 text-slate-700">
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">1</span>
+                    <span><b>Click a sample</b> to fill the beaker.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">2</span>
+                    <span><b>Drag the beaker</b> onto the balance pan to measure mass.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">3</span>
+                    <span>Record the mass reading.</span>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="info-card rounded-xl p-4">
+                <div class="flex items-start gap-3">
+
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="none" stroke="#007BFE" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M28.367 36H24l-9-4.96l-10.991 4.042l3.002 5.944l7.072-2.953Q24.008 44 26.165 44T44 36"/><path stroke-linejoin="round" d="M28.992 26.988v-4.67c1.1-.457 2.543-1.125 3.372-1.954a9 9 0 1 0-12.728 0c.829.829 2.264 1.497 3.364 1.953q.009.503 0 4.67z" clip-rule="evenodd"/><path stroke-linecap="round" d="m12 21l1-1m27 1l-1-1M15 5l-1-1m23 1l1-1m3 8h-1m-28 0h-1"/></g></svg>
+
+                  <div>
+                    <h4 class="font-extrabold text-slate-900">Key Concept</h4>
+                    <p class="text-slate-700/90 text-sm font-extrabold">
+                      Mass stays the same even if you later compact the granules. Packing changes volume, not mass.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="mass-data" class="lab-card rounded-2xl p-6 hidden">
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">
+
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+                  
+                  Recorded Data</h3>
+                <div class="bg-white rounded-lg p-4 border border-slate-200">
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500 font-extrabold">Sample:</span>
+                    <span id="recorded-sample" class="font-extrabold text-slate-900">-</span>
+                  </div>
+                  <div class="flex justify-between items-center mt-2">
+                    <span class="text-slate-500 font-extrabold">Mass:</span>
+                    <span id="recorded-mass" class="font-extrabold text-blue-700">-</span>
+                  </div>
+                </div>
+                <button onclick="goToScene(1)" class="w-full mt-4 btn-primary px-6 py-3 rounded-xl font-extrabold hover:shadow transition">
+                  Next: Measure Volume →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 1: Volume -->
+        <section id="scene-volume" class="scene hidden">
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="lab-card rounded-2xl p-6">
+              <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="#007BFE" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.5a3.75 3.75 0 0 1-7.5 0V.75H15zM17.25.75h-12M15 5.25H7.5m-6 7.5h3M3 11.25v3m18-7.5a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3"/><path d="M12.375 9a.375.375 0 0 1 0-.75m0 .75a.375.375 0 0 0 0-.75m-2.25 5.25a.375.375 0 0 1 0-.75m0 .75a.375.375 0 0 0 0-.75m1.5 5.25a.375.375 0 0 1 0-.75m0 .75a.375.375 0 0 0 0-.75"/></g></svg>
+                
+                Measuring Cylinder</h3>
+
+              <div class="relative bg-white rounded-xl p-6 border border-slate-200" id="volume-lab-area">
+                <div class="relative mx-auto w-48">
+                  <div class="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-slate-500 font-mono -ml-8">
+                    <span>100 mL</span><span>80 mL</span><span>60 mL</span><span>40 mL</span><span>20 mL</span><span>0 mL</span>
+                  </div>
+
+                  <div class="cylinder rounded-b-xl w-32 h-64 mx-auto relative overflow-hidden" id="cylinder-body">
+                    <div id="water-level" class="water absolute bottom-0 left-0 right-0" style="height: 50%;">
+                      <div id="bubbles-container" class="absolute inset-0 overflow-hidden"></div>
+                    </div>
+                    <div id="granules-in-cylinder" class="absolute bottom-0 left-0 right-0 granule-layer" style="height: 0%;"></div>
+                    <div id="meniscus" class="absolute left-0 right-0 h-0.5 opacity-0 transition-opacity" style="bottom: 50%; background: rgba(0,123,254,0.90);"></div>
+                    <div id="meniscus-curve" class="meniscus-curve" style="bottom: calc(50% - 3px);"></div>
+                  </div>
+
+                  <div id="eye-level-indicator" class="absolute right-0 top-1/2 transform translate-x-full -translate-y-1/2 hidden">
+                    <div class="flex items-center gap-2 text-blue-700">
+                      <span class="text-2xl">👁️</span>
+                      <span class="text-xs font-extrabold">Eye Level</span>
+                    </div>
+                  </div>
+
+                  <div id="pour-zone" class="absolute" style="left: 52px; top: -10px; width: 140px; height: 90px;"></div>
+                  <div id="stream" class="granule-stream"></div>
+                </div>
+
+                <div class="mt-4 bg-white rounded-lg p-3 text-center shadow-sm border border-slate-200">
+                  <div class="text-slate-500 text-xs font-extrabold tracking-widest">VOLUME READING</div>
+                  <div class="flex items-center justify-center gap-4">
+                    <div>
+                      <div class="text-slate-500 text-xs font-extrabold">Initial</div>
+                      <div id="initial-volume" class="text-xl font-extrabold text-blue-700">50 mL</div>
+                    </div>
+                    <div class="text-2xl text-slate-300">→</div>
+                    <div>
+                      <div class="text-slate-500 text-xs font-extrabold">Final</div>
+                      <div id="final-volume" class="text-xl font-extrabold text-emerald-700">50 mL</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="beaker-shadow" id="beaker-shadow-volume" style="left: 14px; bottom: 18px; opacity: 0;"></div>
+                <div id="beaker-volume" class="beaker hidden" style="left: 14px; bottom: 18px; z-index: 20;">
+                  <div class="lip"></div>
+                  <div class="spout"></div>
+                  <div class="glass-highlight"></div>
+                  <div id="beaker-granules-volume" class="granules"></div>
+                  <div id="beaker-label-volume" class="label">Beaker</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="lab-card rounded-2xl p-6">
+                <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                  
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><path fill="#007BFE" fill-rule="evenodd" d="m16.394 2.021l.066.018c1.1.295 1.971.528 2.656.776c.701.253 1.273.542 1.744.983a4.75 4.75 0 0 1 1.378 2.389c.147.628.112 1.268-.02 2.001c-.127.718-.36 1.589-.655 2.688l-.536 1.999c-.294 1.099-.528 1.97-.775 2.656c-.254.7-.543 1.272-.984 1.743a4.75 4.75 0 0 1-2.302 1.358a4.75 4.75 0 0 1-1.106 1.567c-.471.441-1.043.73-1.744.984c-.685.248-1.556.481-2.655.776l-.067.018c-1.1.294-1.97.527-2.688.656c-.733.131-1.373.166-2.002.02a4.75 4.75 0 0 1-2.388-1.38c-.44-.47-.73-1.042-.984-1.743c-.247-.685-.48-1.556-.775-2.656l-.536-1.998c-.294-1.1-.528-1.97-.656-2.688c-.131-.733-.166-1.373-.02-2.002a4.75 4.75 0 0 1 1.38-2.388c.47-.44 1.042-.73 1.743-.984c.685-.247 1.556-.48 2.655-.775l.034-.01l.751-.2c.392-1.399.736-2.388 1.408-3.105a4.75 4.75 0 0 1 2.388-1.379c.629-.146 1.268-.111 2.002.02c.717.128 1.588.362 2.688.656M7.455 7.503c-1.093.293-1.876.505-2.478.722c-.61.22-.967.424-1.227.668a3.25 3.25 0 0 0-.944 1.634c-.08.348-.079.76.036 1.397c.115.647.332 1.457.637 2.597l.518 1.932c.305 1.14.523 1.95.746 2.567c.22.61.424.968.668 1.228a3.25 3.25 0 0 0 1.634.944c.347.08.76.078 1.397-.036c.647-.115 1.457-.332 2.597-.637c1.14-.306 1.95-.523 2.568-.747c.609-.22.967-.424 1.227-.667q.207-.195.376-.419a10 10 0 0 1-.554-.095c-.672-.134-1.48-.35-2.475-.617l-.058-.015c-1.099-.295-1.97-.528-2.655-.776c-.701-.253-1.273-.542-1.744-.983a4.75 4.75 0 0 1-1.379-2.389c-.146-.628-.111-1.268.02-2.001c.128-.718.362-1.589.656-2.688zm5.987-4.661c-.638-.115-1.05-.117-1.397-.036a3.25 3.25 0 0 0-1.634.944c-.436.465-.705 1.185-1.171 2.893l-.243.902l-.518 1.932c-.305 1.14-.522 1.95-.637 2.597c-.115.637-.117 1.05-.036 1.397a3.25 3.25 0 0 0 .944 1.634c.26.244.618.447 1.227.668c.618.223 1.428.44 2.568.746c1.025.275 1.785.478 2.403.6c.615.123 1.033.153 1.375.111q.112-.015.216-.038a3.25 3.25 0 0 0 1.634-.944c.244-.26.448-.618.668-1.227c.223-.618.44-1.428.746-2.568l.518-1.932c.305-1.14.522-1.95.637-2.597c.114-.637.117-1.05.036-1.397a3.25 3.25 0 0 0-.944-1.634c-.26-.244-.618-.447-1.227-.668c-.619-.223-1.428-.44-2.568-.746c-1.14-.305-1.95-.522-2.597-.637m-2.39 6.964a.75.75 0 0 1 .919-.53l4.83 1.294a.75.75 0 0 1-.389 1.448l-4.83-1.294a.75.75 0 0 1-.53-.918m-.777 2.898a.75.75 0 0 1 .92-.53l2.897.776a.75.75 0 0 1-.388 1.449l-2.898-.777a.75.75 0 0 1-.53-.918" clip-rule="evenodd"/></svg>
+                  
+                  Instructions</h3>
+                <ol class="space-y-3 text-slate-700">
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">1</span>
+                    <span>Initial water level is <b>50 mL</b>.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">2</span>
+                    <span><b>Drag the beaker</b> to the top of the cylinder (pour zone) to pour granules.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">3</span>
+                    <span>Watch bubbles escape and the water level rise.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">4</span>
+                    <span>Sample volume = Final − Initial.</span>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="info-card rounded-xl p-4">
+                <div class="flex items-start gap-3">
+
+                  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="none" stroke="#007BFE" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M28.367 36H24l-9-4.96l-10.991 4.042l3.002 5.944l7.072-2.953Q24.008 44 26.165 44T44 36"/><path stroke-linejoin="round" d="M28.992 26.988v-4.67c1.1-.457 2.543-1.125 3.372-1.954a9 9 0 1 0-12.728 0c.829.829 2.264 1.497 3.364 1.953q.009.503 0 4.67z" clip-rule="evenodd"/><path stroke-linecap="round" d="m12 21l1-1m27 1l-1-1M15 5l-1-1m23 1l1-1m3 8h-1m-28 0h-1"/></g></svg>
+
+                  <div>
+                    <h4 class="font-extrabold text-slate-900">Key Concept</h4>
+                    <p class="text-slate-700/90 text-sm font-extrabold">
+                      Water displacement shows how much space the granules take up (including air trapped between particles).
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bubble-info" class="rounded-xl p-4 border-l-4 hidden" style="background: rgba(0,123,254,0.08); border-left-color: var(--primary);">
+                <div class="flex items-start gap-3">
+                  <span class="text-2xl">🫧</span>
+                  <div>
+                    <h4 class="font-extrabold text-slate-900">Observation</h4>
+                    <p class="text-slate-700/90 text-sm font-extrabold">Air bubbles show trapped air being displaced from between particles.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="volume-data" class="lab-card rounded-2xl p-6 hidden">
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">
+                  
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+                  Recorded Data</h3>
+                <div class="bg-white rounded-lg p-4 border border-slate-200 space-y-2">
+                  <div class="flex justify-between items-center"><span class="text-slate-500 font-extrabold">Initial Volume:</span> <span class="font-extrabold text-slate-900">50 mL</span></div>
+                  <div class="flex justify-between items-center"><span class="text-slate-500 font-extrabold">Final Volume:</span> <span id="recorded-final-vol" class="font-extrabold text-slate-900">-</span></div>
+                  <div class="border-t border-slate-200 pt-2 flex justify-between items-center">
+                    <span class="text-slate-700 font-extrabold">Sample Volume:</span>
+                    <span id="recorded-sample-vol" class="font-extrabold text-emerald-700 text-lg">-</span>
+                  </div>
+                </div>
+                <button onclick="goToScene(2)" class="w-full mt-4 btn-primary px-6 py-3 rounded-xl font-extrabold hover:shadow transition">
+                  Next: Explore Packing →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 2: Packing -->
+        <section id="scene-packing" class="scene hidden">
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="lab-card rounded-2xl p-6">
+              <h3 class="text-xl font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                Particle Packing
+              </h3>
+
+              <!-- Sample reflected legend -->
+              <div class="pack-legend rounded-xl p-4 mb-4">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div id="pack-swatch" class="w-9 h-9 rounded-xl border border-slate-200 shadow-sm" style="background:#cbd5e1"></div>
+                    <div>
+                      <div class="text-xs text-slate-500 font-extrabold tracking-widest">CURRENT SAMPLE</div>
+                      <div id="pack-sample-name" class="text-lg font-extrabold text-slate-900">Select a sample</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-extrabold text-blue-700">AIR</span>
+                    <span class="inline-block w-3 h-3 rounded-full" style="background: rgba(0,123,254,0.55)"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex gap-3 mb-4">
+                <button id="loose-btn" onclick="setPackingPreset('loose')" class="flex-1 bg-white hover:bg-slate-50 border-2 border-slate-300 text-slate-900 px-4 py-3 rounded-xl font-extrabold transition-all">
+                 Loose
+                </button>
+                <button id="compact-btn" onclick="setPackingPreset('compact')" class="flex-1 bg-white hover:bg-slate-50 border-2 border-slate-300 text-slate-900 px-4 py-3 rounded-xl font-extrabold transition-all">
+                   Compact
+                </button>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl p-4 mb-4">
+                <div class="flex items-center justify-between">
+                  <div class="text-sm font-extrabold text-slate-900">Packing Level</div>
+                  <div id="packing-level-label" class="text-sm font-extrabold text-slate-700">Loose</div>
+                </div>
+                <div class="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="packing-meter" class="h-full rounded-full" style="width:0%; background: var(--primary);"></div>
+                </div>
+                <p class="text-xs text-slate-600 mt-2">
+                  Drag the tamper <b>down</b> to compact, drag <b>up</b> to loosen.
+                </p>
+              </div>
+
+              <div class="relative bg-white rounded-xl p-4 min-h-[300px] border border-slate-200">
+                <div class="absolute inset-4 border-2 border-dashed border-slate-200 rounded-lg flex items-end justify-center overflow-hidden" id="packing-work-area">
+                  <div id="tamper" class="tamper" title="Drag up/down to loosen/compact">
+                    <div class="handle"></div>
+                    <div class="rod"></div>
+                    <div class="foot"></div>
+                  </div>
+
+                  <div id="particles-container" class="w-full transition-all duration-700">
+                    <svg id="particles-svg" viewBox="0 0 200 150" class="w-full">
+                      <g id="loose-particles">
+                        <circle cx="25" cy="130" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="55" cy="125" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="85" cy="132" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="115" cy="128" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="145" cy="130" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="175" cy="126" r="12" fill="#007BFE" opacity="0.92" />
+                        <circle cx="40" cy="105" r="12" fill="#007BFE" opacity="0.86" />
+                        <circle cx="70" cy="100" r="12" fill="#007BFE" opacity="0.86" />
+                        <circle cx="100" cy="107" r="12" fill="#007BFE" opacity="0.86" />
+                        <circle cx="130" cy="102" r="12" fill="#007BFE" opacity="0.86" />
+                        <circle cx="160" cy="105" r="12" fill="#007BFE" opacity="0.86" />
+                        <circle cx="25" cy="78" r="12" fill="#007BFE" opacity="0.82" />
+                        <circle cx="55" cy="82" r="12" fill="#007BFE" opacity="0.82" />
+                        <circle cx="85" cy="75" r="12" fill="#007BFE" opacity="0.82" />
+                        <circle cx="115" cy="80" r="12" fill="#007BFE" opacity="0.82" />
+                        <circle cx="145" cy="77" r="12" fill="#007BFE" opacity="0.82" />
+                        <circle cx="175" cy="82" r="12" fill="#007BFE" opacity="0.82" />
+                      </g>
+
+                      <g id="air-spaces" class="transition-opacity duration-300" style="opacity: 1;">
+                        <text x="45" y="115" fill="#007BFE" font-size="8" font-weight="900">AIR</text>
+                        <text x="90" y="90" fill="#007BFE" font-size="8" font-weight="900">AIR</text>
+                        <text x="135" y="115" fill="#007BFE" font-size="8" font-weight="900">AIR</text>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="absolute top-2 right-2 bg-white rounded-lg px-3 py-2 shadow-sm border border-slate-200">
+                  <div class="text-xs text-slate-500 font-extrabold tracking-widest">APPARENT VOLUME</div>
+                  <div id="apparent-volume" class="text-lg font-extrabold text-blue-700">35 mL</div>
+                </div>
+              </div>
+
+              <div id="packing-info" class="mt-4 rounded-xl p-4 border-l-4" style="background: rgba(0,123,254,0.06); border-left-color: var(--primary);">
+                <h4 class="font-extrabold text-slate-900"> Loose Packing</h4>
+                <p class="text-slate-700 text-sm mt-1 font-extrabold">More air spaces between particles. Higher apparent volume, lower apparent density.</p>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="lab-card rounded-2xl p-6">
+                <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                  
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24"><path fill="#007BFE" fill-rule="evenodd" d="m16.394 2.021l.066.018c1.1.295 1.971.528 2.656.776c.701.253 1.273.542 1.744.983a4.75 4.75 0 0 1 1.378 2.389c.147.628.112 1.268-.02 2.001c-.127.718-.36 1.589-.655 2.688l-.536 1.999c-.294 1.099-.528 1.97-.775 2.656c-.254.7-.543 1.272-.984 1.743a4.75 4.75 0 0 1-2.302 1.358a4.75 4.75 0 0 1-1.106 1.567c-.471.441-1.043.73-1.744.984c-.685.248-1.556.481-2.655.776l-.067.018c-1.1.294-1.97.527-2.688.656c-.733.131-1.373.166-2.002.02a4.75 4.75 0 0 1-2.388-1.38c-.44-.47-.73-1.042-.984-1.743c-.247-.685-.48-1.556-.775-2.656l-.536-1.998c-.294-1.1-.528-1.97-.656-2.688c-.131-.733-.166-1.373-.02-2.002a4.75 4.75 0 0 1 1.38-2.388c.47-.44 1.042-.73 1.743-.984c.685-.247 1.556-.48 2.655-.775l.034-.01l.751-.2c.392-1.399.736-2.388 1.408-3.105a4.75 4.75 0 0 1 2.388-1.379c.629-.146 1.268-.111 2.002.02c.717.128 1.588.362 2.688.656M7.455 7.503c-1.093.293-1.876.505-2.478.722c-.61.22-.967.424-1.227.668a3.25 3.25 0 0 0-.944 1.634c-.08.348-.079.76.036 1.397c.115.647.332 1.457.637 2.597l.518 1.932c.305 1.14.523 1.95.746 2.567c.22.61.424.968.668 1.228a3.25 3.25 0 0 0 1.634.944c.347.08.76.078 1.397-.036c.647-.115 1.457-.332 2.597-.637c1.14-.306 1.95-.523 2.568-.747c.609-.22.967-.424 1.227-.667q.207-.195.376-.419a10 10 0 0 1-.554-.095c-.672-.134-1.48-.35-2.475-.617l-.058-.015c-1.099-.295-1.97-.528-2.655-.776c-.701-.253-1.273-.542-1.744-.983a4.75 4.75 0 0 1-1.379-2.389c-.146-.628-.111-1.268.02-2.001c.128-.718.362-1.589.656-2.688zm5.987-4.661c-.638-.115-1.05-.117-1.397-.036a3.25 3.25 0 0 0-1.634.944c-.436.465-.705 1.185-1.171 2.893l-.243.902l-.518 1.932c-.305 1.14-.522 1.95-.637 2.597c-.115.637-.117 1.05-.036 1.397a3.25 3.25 0 0 0 .944 1.634c.26.244.618.447 1.227.668c.618.223 1.428.44 2.568.746c1.025.275 1.785.478 2.403.6c.615.123 1.033.153 1.375.111q.112-.015.216-.038a3.25 3.25 0 0 0 1.634-.944c.244-.26.448-.618.668-1.227c.223-.618.44-1.428.746-2.568l.518-1.932c.305-1.14.522-1.95.637-2.597c.114-.637.117-1.05.036-1.397a3.25 3.25 0 0 0-.944-1.634c-.26-.244-.618-.447-1.227-.668c-.619-.223-1.428-.44-2.568-.746c-1.14-.305-1.95-.522-2.597-.637m-2.39 6.964a.75.75 0 0 1 .919-.53l4.83 1.294a.75.75 0 0 1-.389 1.448l-4.83-1.294a.75.75 0 0 1-.53-.918m-.777 2.898a.75.75 0 0 1 .92-.53l2.897.776a.75.75 0 0 1-.388 1.449l-2.898-.777a.75.75 0 0 1-.53-.918" clip-rule="evenodd"/></svg>
+                  
+                  Instructions</h3>
+                <ol class="space-y-3 text-slate-700">
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">1</span>
+                    <span>Use buttons for quick presets (Loose / Compact).</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">2</span>
+                    <span>Drag the tamper tool: <b>down = compact</b>, <b>up = loosen</b>.</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-6 h-6 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0">3</span>
+                    <span>Observe how air spaces change and volume updates (for the selected sample).</span>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="info-card rounded-xl p-4">
+                <div class="flex items-start gap-3">
+
+                   <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="none" stroke="#007BFE" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M28.367 36H24l-9-4.96l-10.991 4.042l3.002 5.944l7.072-2.953Q24.008 44 26.165 44T44 36"/><path stroke-linejoin="round" d="M28.992 26.988v-4.67c1.1-.457 2.543-1.125 3.372-1.954a9 9 0 1 0-12.728 0c.829.829 2.264 1.497 3.364 1.953q.009.503 0 4.67z" clip-rule="evenodd"/><path stroke-linecap="round" d="m12 21l1-1m27 1l-1-1M15 5l-1-1m23 1l1-1m3 8h-1m-28 0h-1"/></g></svg>
+
+                  <div>
+                    <h4 class="font-extrabold text-slate-900">Key Concept</h4>
+                    <p class="text-slate-700/90 text-sm font-extrabold">Compacting reduces volume (air spaces). Same mass ÷ smaller volume = higher density.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lab-card rounded-2xl p-6">
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">
+                  
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+
+                  Reference (per sample)</h3>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="bg-white rounded-lg p-4 text-center border border-slate-200">
+                    
+                    <div class="text-xs text-slate-500 font-extrabold tracking-widest">LOOSE VOLUME</div>
+                    <div id="pack-loose-vol" class="text-xl font-extrabold text-slate-900">-- mL</div>
+                  </div>
+                  <div class="bg-white rounded-lg p-4 text-center border border-slate-200">
+                    
+                    <div class="text-xs text-slate-500 font-extrabold tracking-widest">COMPACT VOLUME</div>
+                    <div id="pack-compact-vol" class="text-xl font-extrabold text-slate-900">-- mL</div>
+                  </div>
+                </div>
+                <div class="mt-3 bg-white rounded-lg p-3 text-center border border-slate-200">
+                  <div class="text-xs text-slate-500 font-extrabold tracking-widest">MASS (SAME)</div>
+                  <div id="packing-mass" class="text-xl font-extrabold text-slate-900">-- g</div>
+                </div>
+                <button onclick="goToScene(3)" class="w-full mt-4 btn-primary px-6 py-3 rounded-xl font-extrabold hover:shadow transition">
+                  Next: Calculate Density →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 3: Calculate -->
+        <section id="scene-calculate" class="scene hidden">
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="lab-card rounded-2xl p-6">
+              <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2"><span class="text-2xl">🔢</span> Density Calculation</h3>
+
+              <div class="density-formula-card rounded-3xl shadow-lg border border-slate-200 p-8 text-center text-[#130F26]">
+
+                <h3 class="text-xl font-extrabold mb-4">
+                  Density Formula
+                </h3>
+              
+                <div class="text-3xl font-extrabold">
+                  Density = Mass ÷ Volume
+                </div>
+              
+                <div class="mt-2 text-[#007BFE] font-extrabold">
+                  ρ = m / V
+                </div>
+              
+              </div>
+
+              <div class="space-y-4">
+                <div class="bg-white rounded-xl p-4 border border-slate-200" id="calc-mass-card">
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-600 font-extrabold">Mass (m)</span>
+                    <span id="calc-mass" class="text-xl font-extrabold text-slate-900">-- g</span>
+                  </div>
+                  <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full" style="width: 50%; background: var(--primary);"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="bg-white rounded-xl p-4 border border-slate-200" id="calc-loose-card">
+                    <div class="text-center">
+                      
+                      <div class="text-xs text-slate-500 font-extrabold tracking-widest">LOOSE VOLUME</div>
+                      <div id="calc-loose-vol" class="text-xl font-extrabold text-slate-900">-- mL</div>
+                    </div>
+                  </div>
+                  <div class="bg-white rounded-xl p-4 border border-slate-200" id="calc-compact-card">
+                    <div class="text-center">
+                     
+                      <div class="text-xs text-slate-500 font-extrabold tracking-widest">COMPACT VOLUME</div>
+                      <div id="calc-compact-vol" class="text-xl font-extrabold text-slate-900">-- mL</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                id="calculate-btn"
+                onclick="calculateDensity()"
+                class="w-full mt-6 btn-primary px-6 py-4 rounded-xl font-extrabold text-lg hover:shadow transition pulse-soft"
+              >
+                🧮 Calculate Density
+              </button>
+
+              <p class="text-xs text-slate-500 mt-3 font-extrabold">
+                Tip: Measure all 4 samples to unlock the Results Dashboard.
+              </p>
+            </div>
+
+            <div class="space-y-4">
+              <div id="results-panel" class="lab-card rounded-2xl p-6 opacity-50">
+                <h3 class="text-xl font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                  
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+                  
+                  Results</h3>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                  <div class="bg-white rounded-xl p-5 text-center border border-slate-200">
+                    
+                    <div class="text-sm text-slate-600 font-extrabold">Loose Density</div>
+                    <div id="loose-density" class="text-2xl font-extrabold text-slate-900 mt-2">-- g/mL</div>
+                  </div>
+
+                  <div class="bg-white rounded-xl p-5 text-center border border-slate-200">
+                    
+                    <div class="text-sm text-slate-600 font-extrabold">Compacted Density</div>
+                    <div id="compact-density" class="text-2xl font-extrabold text-slate-900 mt-2">-- g/mL</div>
+                  </div>
+                </div>
+
+                <div id="result-comparison" class="bg-white rounded-xl p-4 border-l-4 hidden" style="border-left-color: #16a34a;">
+                  <h4 class="font-extrabold text-slate-900 flex items-center gap-2"><span>✅</span> Observation</h4>
+                  <p class="text-slate-700 text-sm mt-1 font-extrabold">
+                    Compacted density is <span id="density-diff" class="font-extrabold text-emerald-700">--</span>% higher than loose density!
+                  </p>
+                  <p class="text-slate-500 text-xs mt-2 font-extrabold">Same mass, smaller volume = higher density</p>
+                </div>
+              </div>
+
+              <div id="measurement-panel" class="lab-card rounded-2xl p-6 hidden">
+                <h3 class="text-lg font-extrabold text-slate-900 mb-3">📈 Multi-Sample Tracking</h3>
+                <div id="measured-count" class="text-sm text-slate-600 mb-4 font-extrabold">Samples measured: <span class="font-extrabold">0/4</span></div>
+
+                <button
+                  id="measure-next-btn"
+                  onclick="measureNextSample()"
+                  class="w-full btn-ink px-6 py-3 rounded-xl font-extrabold hover:shadow transition mb-3"
+                >
+                  + Measure Next Sample
+                </button>
+
+                <button
+                  id="go-results-btn"
+                  onclick="goToResultsPage()"
+                  class="hidden w-full btn-primary px-6 py-3 rounded-xl font-extrabold hover:shadow transition"
+                >
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+                  
+                  View Results & Compare →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 4: Results -->
+        <section id="scene-results" class="scene hidden" style="background:#F0F5FD;">
+          <div class="rounded-3xl p-8 border"
+     style="background:#F0F5FD; border-color:rgba(19,15,38,0.08);">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+              <div>
+                <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                  
+                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 20 20"><path fill="#007BFE" d="M9 9a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .722.448q.113-.384.278-.742V9.5A.5.5 0 0 0 9 9m-5 6h5.022q.047.516.185 1H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5.207a5.5 5.5 0 0 0-1-.185V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1m9-9.5v3.707q-.524.149-1 .393V5.5a.5.5 0 0 1 1 0m-8 2a.5.5 0 0 1 1 0v5a.5.5 0 0 1-1 0zm14 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-2.854-1.854L13.5 15.293l-.646-.647a.5.5 0 0 0-.708.708l1 1a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708"/></svg>
+                  
+                  Results Dashboard</h2>
+                <p class="text-slate-600 text-sm mt-1 font-extrabold">Compare density across all measured samples.</p>
+              </div>
+              <div class="flex gap-3">
+                <button onclick="goToScene(3)" class="bg-slate-100 text-slate-900 px-5 py-3 rounded-xl font-extrabold hover:bg-slate-200 transition">
+                  ← Back to Calculate
+                </button>
+                <button onclick="goToScene(5)" class="btn-primary px-5 py-3 rounded-xl font-extrabold hover:shadow transition">
+                  Test Your Knowledge →
+                </button>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-4 mb-6">
+              <div class="bg-white rounded-xl p-4 border border-slate-200">
+                <div class="text-xs text-slate-500 font-extrabold tracking-widest">HIGHEST DENSITY</div>
+                <div id="highest-density" class="text-2xl font-extrabold text-slate-900 mt-1">-- g/mL</div>
+                <div id="highest-sample" class="text-xs text-slate-500 mt-1 font-extrabold">--</div>
+              </div>
+              <div class="bg-white rounded-xl p-4 border border-slate-200">
+                <div class="text-xs text-slate-500 font-extrabold tracking-widest">LOWEST DENSITY</div>
+                <div id="lowest-density" class="text-2xl font-extrabold text-slate-900 mt-1">-- g/mL</div>
+                <div id="lowest-sample" class="text-xs text-slate-500 mt-1 font-extrabold">--</div>
+              </div>
+              <div class="bg-white rounded-xl p-4 border border-slate-200">
+                <div class="text-xs text-slate-500 font-extrabold tracking-widest">SAMPLES MEASURED</div>
+                <div id="sample-count" class="text-2xl font-extrabold text-slate-900 mt-1">0/4</div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto mb-6">
+              <table class="w-full">
+                <thead>
+                  <tr class="border-b-2 border-slate-200">
+                    <th class="text-left py-3 px-4 font-extrabold text-slate-700">Sample</th>
+                    <th class="text-center py-3 px-4 font-extrabold text-slate-700">Mass (g)</th>
+                    <th class="text-center py-3 px-4 font-extrabold text-slate-700">Loose Vol (mL)</th>
+                    <th class="text-center py-3 px-4 font-extrabold text-slate-700">Compact Vol (mL)</th>
+                    <th class="text-center py-3 px-4 font-extrabold text-slate-700">Loose Density</th>
+                    <th class="text-center py-3 px-4 font-extrabold text-slate-700">Compact Density</th>
+                  </tr>
+                </thead>
+                <tbody id="results-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <h3 class="font-extrabold text-slate-900 flex items-center gap-2 mb-2"><span>💡</span> Key Insights</h3>
+              <ul id="insights-list" class="text-sm text-slate-700 space-y-1 font-extrabold"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scene 5: Quiz -->
+        <section id="scene-quiz" class="scene hidden">
+          <div class="max-w-3xl mx-auto">
+            <div class="lab-card rounded-2xl p-6 mb-6">
+              <h3 class="text-2xl font-extrabold text-slate-900 mb-6 flex items-center gap-2"><span class="text-3xl">❓</span> Test Your Knowledge</h3>
+
+              <!-- Q1 -->
+              <div class="mb-8">
+                <div class="bg-white rounded-xl p-5 mb-4 border border-slate-200">
+                  <div class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-8 h-8 rounded-full flex items-center justify-center font-extrabold flex-shrink-0">1</span>
+                    <p class="text-slate-900 font-extrabold text-lg">Why is compacted density higher than loose density?</p>
+                  </div>
+                </div>
+                <div id="q1-options" class="space-y-2">
+                  <button onclick="checkAnswer(1, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">A)</span> The mass increases when compacted
+                  </button>
+                  <button onclick="checkAnswer(1, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">B)</span> Air spaces are reduced, decreasing volume while mass stays constant
+                  </button>
+                  <button onclick="checkAnswer(1, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">C)</span> The particles become heavier
+                  </button>
+                </div>
+                <div id="q1-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+              </div>
+
+              <!-- Q2 -->
+              <div class="mb-8">
+                <div class="bg-white rounded-xl p-5 mb-4 border border-slate-200">
+                  <div class="flex items-start gap-3">
+                    <span class="bg-[#007BFE] text-white w-8 h-8 rounded-full flex items-center justify-center font-extrabold flex-shrink-0">2</span>
+                    <p class="text-slate-900 font-extrabold text-lg">How does trapped air affect volume measurement?</p>
+                  </div>
+                </div>
+                <div id="q2-options" class="space-y-2">
+                  <button onclick="checkAnswer(2, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">A)</span> Trapped air makes the measured volume appear larger than the true particle volume
+                  </button>
+                  <button onclick="checkAnswer(2, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">B)</span> Trapped air has no effect on volume
+                  </button>
+                  <button onclick="checkAnswer(2, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">C)</span> Trapped air decreases the measured volume
+                  </button>
+                </div>
+                <div id="q2-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+              </div>
+
+              <!-- Q3 -->
+              <div class="mb-6">
+                <div class="bg-white rounded-xl p-5 mb-4 border border-slate-200">
+                  <div class="flex items-start gap-3">
+                    <span class="bg-[#130F26] text-white w-8 h-8 rounded-full flex items-center justify-center font-extrabold flex-shrink-0">3</span>
+                    <p class="text-slate-900 font-extrabold text-lg">Why should the measuring cylinder be read at eye level?</p>
+                  </div>
+                </div>
+                <div id="q3-options" class="space-y-2">
+                  <button onclick="checkAnswer(3, 'a')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-500 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">A)</span> It makes the water look clearer
+                  </button>
+                  <button onclick="checkAnswer(3, 'b')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-500 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">B)</span> To avoid parallax error and get an accurate reading
+                  </button>
+                  <button onclick="checkAnswer(3, 'c')" class="quiz-option w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-500 hover:bg-slate-50 transition">
+                    <span class="font-extrabold text-slate-500 mr-2">C)</span> Eye level makes the experiment faster
+                  </button>
+                </div>
+                <div id="q3-feedback" class="hidden mt-3 p-4 rounded-xl"></div>
+              </div>
+            </div>
+
+            <!-- Score card -->
+            <div id="final-score" class="hidden lab-card rounded-2xl p-8 text-center">
+              <div class="text-6xl mb-4">🏆</div>
+              <h3 class="text-2xl font-extrabold text-slate-900 mb-2">Quiz Finished</h3>
+              <p class="text-slate-600 mb-4 font-extrabold">Your Score:</p>
+              <div class="text-5xl font-extrabold text-blue-700 mb-6"><span id="score-value">0</span>/3</div>
+              <button onclick="restartLab()" class="btn-ink px-8 py-4 rounded-xl font-extrabold text-lg hover:shadow transition">
+                🔄 Restart Lab
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Start Experiment Modal (REDESIGNED: ONE button + time emoji; no cards) -->
+      <div id="start-modal" class="fixed inset-0 z-50 flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
+
+        <div class="relative w-full max-w-xl mx-4 rounded-[2rem] overflow-hidden border border-white/15 shadow-2xl modal-pop">
+          <div class="absolute inset-0 start-hero-bg"></div>
+          <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full start-glow-1"></div>
+          <div class="absolute -bottom-28 -right-24 w-72 h-72 rounded-full start-glow-2"></div>
+
+          <div class="relative p-8 md:p-10 text-center">
+            <div class="mx-auto mb-5 w-20 h-20 rounded-3xl flex items-center justify-center start-icon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><path fill="#fff" fill-rule="evenodd" d="M421.935 90.066c2.286 2.287 5.356 7.973 4.013 21.398c-1.323 13.221-6.731 30.687-16.845 51.505a306 306 0 0 1-3.77 7.492v42.31c39.823-61.993 54.037-115.44 31.687-137.79c-22.529-22.528-76.652-7.907-139.277 32.646l20.879 12.054c10.535-6.46 20.717-12.073 30.411-16.783c20.817-10.114 38.283-15.522 51.504-16.845c13.425-1.343 19.112 1.727 21.398 4.013M405.333 341.54v-42.31c39.823 61.993 54.037 115.44 31.687 137.79c-22.536 22.536-76.689 7.897-139.341-32.687l20.877-12.053c10.559 6.477 20.763 12.104 30.477 16.823c20.817 10.114 38.283 15.522 51.505 16.845c13.424 1.343 19.111-1.727 21.397-4.013c2.287-2.287 5.357-7.973 4.013-21.398c-1.322-13.221-6.73-30.687-16.845-51.505a306 306 0 0 0-3.77-7.492m-211.888 50.74l20.876 12.053c-62.651 40.584-116.804 55.223-139.34 32.687c-22.35-22.35-8.136-75.795 31.686-137.788v42.31a309 309 0 0 0-3.769 7.49c-10.114 20.818-15.522 38.284-16.845 51.505c-1.343 13.425 1.727 19.111 4.013 21.398c2.287 2.286 7.973 5.356 21.398 4.013c13.221-1.323 30.687-6.731 51.505-16.845c9.713-4.719 19.917-10.346 30.476-16.823M74.981 74.981c-22.35 22.35-8.136 75.795 31.686 137.788v-42.311a308 308 0 0 1-3.769-7.489c-10.114-20.818-15.522-38.284-16.845-51.505c-1.343-13.425 1.727-19.111 4.013-21.398c2.287-2.286 7.973-5.356 21.398-4.013c13.221 1.323 30.687 6.73 51.505 16.845c9.693 4.709 19.874 10.322 30.41 16.782l20.878-12.054C151.633 67.074 97.51 52.453 74.981 74.981M256 108.16l128 73.901v147.801l-128 73.901l-128-73.901V182.06zm85.333 123.132v73.937l-64 36.95v-73.937zm-106.666 36.95v73.937l-64-36.95v-73.937zM256 231.291l-63.969-36.933L256 157.426l63.969 36.932z" clip-rule="evenodd"/></svg>
+            </div>
+
+            <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-white">
+              Start Simulation
+            </h2>
+
+            <p class="mt-3 text-white/80 font-extrabold leading-relaxed">
+              Measure mass, determine volume by displacement, explore packing,
+              then calculate density and finish the quiz.
+            </p>
+
+            <div class="mt-8">
+              <button
+                onclick="startExperiment()"
+                class="w-full md:w-[80%] mx-auto px-7 py-4 rounded-2xl font-extrabold text-lg shadow-lg transition start-cta pulse-soft"
+              >
+                ▶ Start Simulation
+              </button>
+
+              <p class="mt-4 text-xs text-white/70 font-extrabold">
+                Tip: This will start the 6-minute timer.
+              </p>
+            </div>
+          </div>
+
+          <div class="absolute inset-x-0 bottom-0 h-24 start-shine"></div>
+        </div>
+      </div>
+
+      <!-- Timer Modal -->
+      <div id="timer-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl border border-slate-200 modal-pop">
+          <div class="text-6xl text-center mb-4">⏰</div>
+          <h2 class="text-2xl font-extrabold text-center text-slate-900 mb-2">Time's Up!</h2>
+          <p class="text-center text-slate-600 mb-6 font-extrabold">Your 6-minute experiment time has ended.</p>
+          <button onclick="restartLab()" class="w-full btn-ink px-6 py-3 rounded-xl font-extrabold hover:shadow transition">
+            🔄 Try Again
+          </button>
+        </div>
+      </div>
+
+      <!-- Celebration Modal -->
+      <div id="celebration-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl border-4 modal-pop" style="border-color: rgba(0,123,254,0.25);">
+          <div class="text-center">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Excellent Work!</h2>
+            <p class="text-lg font-extrabold text-slate-900 mb-1">Perfect Score!</p>
+            <div class="text-5xl font-extrabold text-blue-700 mb-6">3/3</div>
+            <p class="text-slate-700 mb-6 font-extrabold">You've mastered density and packing effects.</p>
+            <button onclick="restartLab()" class="w-full btn-ink px-6 py-3 rounded-xl font-extrabold hover:shadow transition">🔄 Restart Lab</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="celebration-container" class="fixed inset-0 pointer-events-none z-40"></div>
+    </div>
+
+    <script>
+      // ===== Config / State =====
+      const defaultConfig = {
+        lab_title: "Measuring Density of Granules",
+        instruction_text:
+          "In this virtual experiment, you'll learn how to measure the density of granular materials like sand, rice, salt, and maize.",
+      };
+      let config = { ...defaultConfig };
+
+      const samples = {
+        sand:  { mass: 65.0, looseVol: 40, compactVol: 32, displacedVol: 24, color: "#C2A56B", emoji: "🏖️" },
+        rice:  { mass: 50.0, looseVol: 62, compactVol: 50, displacedVol: 28, color: "#F5F5DC", emoji: "🍚" },
+        salt:  { mass: 72.0, looseVol: 55, compactVol: 42, displacedVol: 26, color: "#F8FAFC", emoji: "🧂" },
+        maize: { mass: 45.0, looseVol: 70, compactVol: 55, displacedVol: 34, color: "#FACC15", emoji: "🌽" },
+      };
+
+      let selectedSample = null;
+      let currentMass = 0;
+      let currentVolume = { initial: 50, final: 50 };
+      let packingLevel = 0; // 0..1
+
+      let quizScore = 0;
+      let answeredQuestions = new Set();
+
+      let timerSeconds = 360;
+      let timerInterval = null;
+
+      let measuredSamples = {};
+      let sampleOrder = [];
+
+      let beakerOnPan = false;
+      let beakerReadyToPour = false;
+      let hasPoured = false;
+
+      let experimentStarted = false;
+
+      // SDK init (optional)
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig: { ...defaultConfig, primary_color: "#007BFE", accent_color: "#130F26" },
+          onConfigChange: async (newConfig) => {
+            config = { ...defaultConfig, primary_color: "#007BFE", accent_color: "#130F26", ...newConfig };
+            document.getElementById("main-title").textContent = config.lab_title;
+          },
+          mapToCapabilities: () => ({ recolorables: [], borderables: [], fontEditable: undefined, fontSizeable: undefined }),
+          mapToEditPanelValues: (cfg) =>
+            new Map([
+              ["lab_title", cfg.lab_title || defaultConfig.lab_title],
+              ["instruction_text", cfg.instruction_text || defaultConfig.instruction_text],
+              ["primary_color", cfg.primary_color || "#007BFE"],
+              ["accent_color", cfg.accent_color || "#130F26"],
+            ]),
+        });
+      }
+
+      // ===== Timer =====
+      function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          timerSeconds--;
+          if (timerSeconds <= 0) {
+            clearInterval(timerInterval);
+            timerSeconds = 0;
+            document.getElementById("timer-modal").classList.remove("hidden");
+          }
+          updateTimerDisplay();
+        }, 1000);
+      }
+      function updateTimerDisplay() {
+        const minutes = Math.floor(timerSeconds / 60);
+        const seconds = timerSeconds % 60;
+        document.getElementById("timer").textContent = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+      }
+
+      // ===== Start modal lock/unlock =====
+      function lockApp() { document.querySelectorAll(".scene").forEach(s => s.classList.add("locked")); }
+      function unlockApp() { document.querySelectorAll(".scene").forEach(s => s.classList.remove("locked")); }
+      function startExperiment() {
+        experimentStarted = true;
+        closeStartModal();
+        unlockApp();
+        if (!timerInterval) startTimer();
+      }
+      function closeStartModal(){ document.getElementById("start-modal").classList.add("hidden"); }
+      function openStartModal(){ document.getElementById("start-modal").classList.remove("hidden"); }
+
+      document.getElementById("open-start-modal").addEventListener("click", () => {
+        if (!experimentStarted) openStartModal();
+      });
+
+      // ===== Scenes =====
+      function goToScene(sceneIndex) {
+        const scenes = ["mass", "volume", "packing", "calculate", "results", "quiz"];
+        const sceneId = scenes[sceneIndex] || scenes[0];
+
+        document.querySelectorAll(".scene").forEach((s) => s.classList.add("hidden"));
+        document.getElementById(`scene-${sceneId}`).classList.remove("hidden");
+
+        document.querySelectorAll(".progress-step").forEach((step, idx) => {
+          step.classList.remove("active", "completed");
+          if (idx < sceneIndex) step.classList.add("completed");
+          else if (idx === sceneIndex) step.classList.add("active");
+        });
+
+        if (sceneId === "mass") syncBeakerToMassScene();
+        if (sceneId === "volume") syncBeakerToVolumeSceneOnEntry();
+        if (sceneId === "packing") { syncTamper(); syncPackingMass(); syncPackingSampleRefs(); recolorPackingParticles(); applyPackingVisuals(); }
+        if (sceneId === "results") populateResultsPage();
+      }
+
+      // ===== Utils =====
+      function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+      function rect(el) { return el.getBoundingClientRect(); }
+      function centerOf(el) { const r = rect(el); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+      function withinDistance(a, b, dist) { const dx = a.x - b.x; const dy = a.y - b.y; return Math.sqrt(dx*dx + dy*dy) <= dist; }
+      function intersects(a, b) { return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom); }
+
+      function makeDraggable(el, opts) {
+        let pointerId = null;
+        let start = null;
+        let origin = null;
+        const parent = opts?.container || el.parentElement;
+        const getBounds = () => rect(parent);
+
+        function onDown(e) {
+          if (!experimentStarted) { openStartModal(); return; }
+          if (e.button !== undefined && e.button !== 0) return;
+          pointerId = e.pointerId;
+          el.setPointerCapture(pointerId);
+          el.style.transition = "none";
+          start = { x: e.clientX, y: e.clientY };
+          const s = rect(el);
+          const p = getBounds();
+          origin = { left: s.left - p.left, top: s.top - p.top };
+          opts?.onDragStart?.(e);
+        }
+        function onMove(e) {
+          if (pointerId === null || e.pointerId !== pointerId) return;
+          const p = getBounds();
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+
+          const maxLeft = p.width - rect(el).width;
+          const maxTop = p.height - rect(el).height;
+
+          const left = clamp(origin.left + dx, 0, maxLeft);
+          const top = clamp(origin.top + dy, 0, maxTop);
+
+          el.style.left = `${left}px`;
+          el.style.top = `${top}px`;
+          el.style.bottom = "auto";
+
+          opts?.onDragMove?.({ left, top, event: e, dx, dy });
+        }
+        function onUp(e) {
+          if (pointerId === null || e.pointerId !== pointerId) return;
+          try { el.releasePointerCapture(pointerId); } catch {}
+          pointerId = null;
+          el.style.transition = "transform 220ms ease, left 220ms ease, top 220ms ease";
+          opts?.onDragEnd?.(e);
+        }
+
+        el.addEventListener("pointerdown", onDown);
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      }
+
+      // ===== Packing sample reflection =====
+      function syncPackingSampleRefs() {
+        const swatch = document.getElementById("pack-swatch");
+        const name = document.getElementById("pack-sample-name");
+        const looseVolEl = document.getElementById("pack-loose-vol");
+        const compactVolEl = document.getElementById("pack-compact-vol");
+
+        if (!selectedSample) {
+          swatch.style.background = "#cbd5e1";
+          name.textContent = "Select a sample";
+          looseVolEl.textContent = "-- mL";
+          compactVolEl.textContent = "-- mL";
+          return;
+        }
+
+        const s = samples[selectedSample];
+        swatch.style.background = s.color;
+        name.textContent = `${s.emoji} ${selectedSample.charAt(0).toUpperCase() + selectedSample.slice(1)}`;
+        looseVolEl.textContent = `${s.looseVol} mL`;
+        compactVolEl.textContent = `${s.compactVol} mL`;
+      }
+
+      function recolorPackingParticles() {
+        const g = document.getElementById("loose-particles");
+        if (!g) return;
+
+        const circles = Array.from(g.querySelectorAll("circle"));
+        const base = selectedSample ? samples[selectedSample].color : "#007BFE";
+
+        circles.forEach((c, i) => {
+          c.setAttribute("fill", base);
+          const o = 0.78 + (i % 6) * 0.03;
+          c.setAttribute("opacity", String(o));
+        });
+      }
+
+      // ===== Mass =====
+      function selectSample(sampleName) {
+        if (!experimentStarted) { openStartModal(); return; }
+
+        selectedSample = sampleName;
+
+        document.querySelectorAll(".sample-btn").forEach((btn) => {
+          btn.classList.remove("selected");
+          if (btn.dataset.sample === sampleName) btn.classList.add("selected");
+        });
+
+        const g = document.getElementById("beaker-granules-mass");
+        const label = document.getElementById("beaker-label-mass");
+        g.style.background = samples[sampleName].color;
+        g.style.height = "54px";
+        g.style.filter = "saturate(1.05)";
+        label.textContent = `${sampleName.charAt(0).toUpperCase() + sampleName.slice(1)} (Beaker)`;
+
+        beakerOnPan = false;
+        resetMassToZero();
+
+        const b = document.getElementById("beaker-mass");
+        b.classList.remove("hidden");
+        b.style.left = "26px";
+        b.style.top = "auto";
+        b.style.bottom = "22px";
+        b.style.transform = "rotate(0deg)";
+        document.getElementById("beaker-shadow-mass").style.opacity = 0.55;
+
+        prepareVolumeBeakerFromSelection();
+        syncBeakerToMassScene();
+        syncPackingMass();
+        syncPackingSampleRefs();
+        recolorPackingParticles();
+
+        document.getElementById("calc-mass").textContent = "-- g";
+        document.getElementById("calc-loose-vol").textContent = "-- mL";
+        document.getElementById("calc-compact-vol").textContent = "-- mL";
+      }
+
+      let _massBeakerDraggableSet = false;
+      function syncBeakerToMassScene() {
+        const b = document.getElementById("beaker-mass");
+        const shadow = document.getElementById("beaker-shadow-mass");
+        const hint = document.getElementById("pan-snap-hint");
+
+        if (!selectedSample) {
+          b.classList.add("hidden");
+          shadow.style.opacity = 0;
+          hint.style.opacity = 0;
+          return;
+        }
+
+        b.classList.remove("hidden");
+
+        if (!_massBeakerDraggableSet) {
+          _massBeakerDraggableSet = true;
+          makeDraggable(b, {
+            container: document.getElementById("mass-lab-area"),
+            onDragMove: () => {
+              const rB = rect(b);
+              const rC = rect(document.getElementById("mass-lab-area"));
+              const left = rB.left - rC.left + 2;
+              const top = rB.top - rC.top + rB.height - 8;
+              shadow.style.left = `${left}px`;
+              shadow.style.top = `${top}px`;
+              shadow.style.bottom = "auto";
+              shadow.style.opacity = 0.45;
+
+              const pan = document.getElementById("balance-pan");
+              hint.style.opacity = withinDistance(centerOf(b), centerOf(pan), 90) ? 1 : 0;
+            },
+            onDragEnd: () => {
+              const pan = document.getElementById("balance-pan");
+              hint.style.opacity = 0;
+
+              if (withinDistance(centerOf(b), centerOf(pan), 90)) {
+                beakerOnPan = true;
+                snapBeakerToPan(true);
+                animateMassReading(samples[selectedSample].mass);
+
+                setTimeout(() => {
+                  document.getElementById("mass-data").classList.remove("hidden");
+                  document.getElementById("mass-data").classList.add("slide-in");
+                  document.getElementById("recorded-sample").textContent = selectedSample.charAt(0).toUpperCase() + selectedSample.slice(1);
+                  document.getElementById("recorded-mass").textContent = `${samples[selectedSample].mass.toFixed(1)} g`;
+                }, 900);
+              } else {
+                beakerOnPan = false;
+                resetMassToZero();
+              }
+            },
+          });
+        }
+      }
+
+      function snapBeakerToPan(withBounce = false) {
+        const b = document.getElementById("beaker-mass");
+        const shadow = document.getElementById("beaker-shadow-mass");
+        const pan = document.getElementById("balance-pan");
+        const area = document.getElementById("mass-lab-area");
+
+        const panR = rect(pan);
+        const areaR = rect(area);
+
+        const targetLeft = panR.left - areaR.left + panR.width / 2 - rect(b).width / 2;
+        const targetTop = panR.top - areaR.top + panR.height / 2 - rect(b).height / 2;
+
+        b.style.left = `${targetLeft}px`;
+        b.style.top = `${targetTop}px`;
+        b.style.bottom = "auto";
+        b.style.transform = withBounce ? "rotate(-1deg) scale(1.01)" : "rotate(-1deg)";
+
+        shadow.style.left = `${targetLeft + 2}px`;
+        shadow.style.top = `${targetTop + rect(b).height - 10}px`;
+        shadow.style.bottom = "auto";
+        shadow.style.opacity = 0.26;
+
+        const sampleOnPan = document.getElementById("sample-on-pan");
+        sampleOnPan.style.background = samples[selectedSample]?.color || "#C2A56B";
+        sampleOnPan.classList.remove("hidden");
+      }
+
+      function resetMassToZero() {
+        currentMass = 0;
+        document.getElementById("mass-display").textContent = "0.00";
+        document.getElementById("sample-on-pan").classList.add("hidden");
+        document.getElementById("mass-data").classList.add("hidden");
+      }
+
+      function animateMassReading(targetMass) {
+        let currentReading = 0;
+        const step = targetMass / 34;
+        const display = document.getElementById("mass-display");
+        const animate = () => {
+          currentReading += step;
+          if (currentReading >= targetMass) {
+            currentReading = targetMass;
+            display.textContent = currentReading.toFixed(2);
+            currentMass = targetMass;
+          } else {
+            display.textContent = currentReading.toFixed(2);
+            requestAnimationFrame(animate);
+          }
+        };
+        animate();
+      }
+
+      // ===== Volume =====
+      function prepareVolumeBeakerFromSelection() {
+        const bV = document.getElementById("beaker-volume");
+        const gV = document.getElementById("beaker-granules-volume");
+        const labelV = document.getElementById("beaker-label-volume");
+
+        if (!selectedSample) {
+          bV.classList.add("hidden");
+          return;
+        }
+
+        const sample = samples[selectedSample];
+        gV.style.background = sample.color;
+        gV.style.height = "54px";
+        labelV.textContent = `${selectedSample.charAt(0).toUpperCase() + selectedSample.slice(1)} (Beaker)`;
+
+        beakerReadyToPour = false;
+        hasPoured = false;
+
+        resetVolumeSceneVisuals();
+      }
+
+      function resetVolumeSceneVisuals() {
+        document.getElementById("water-level").style.height = "50%";
+        document.getElementById("granules-in-cylinder").style.height = "0%";
+        document.getElementById("final-volume").textContent = "50 mL";
+        document.getElementById("volume-data").classList.add("hidden");
+        document.getElementById("bubble-info").classList.add("hidden");
+        document.getElementById("eye-level-indicator").classList.add("hidden");
+        document.getElementById("meniscus").style.opacity = "0";
+        document.getElementById("meniscus-curve").style.opacity = "0";
+        document.getElementById("bubbles-container").innerHTML = "";
+        const stream = document.getElementById("stream");
+        stream.style.opacity = "0";
+        stream.style.height = "0px";
+        hasPoured = false;
+      }
+
+      function syncBeakerToVolumeSceneOnEntry() {
+        prepareVolumeBeakerFromSelection();
+        syncBeakerToVolumeScene();
+      }
+
+      let _volBeakerDraggableSet = false;
+      function syncBeakerToVolumeScene() {
+        const b = document.getElementById("beaker-volume");
+        const shadow = document.getElementById("beaker-shadow-volume");
+
+        if (!selectedSample) {
+          b.classList.add("hidden");
+          shadow.style.opacity = 0;
+          return;
+        }
+
+        b.classList.remove("hidden");
+
+        if (!_volBeakerDraggableSet) {
+          _volBeakerDraggableSet = true;
+          makeDraggable(b, {
+            container: document.getElementById("volume-lab-area"),
+            onDragMove: () => {
+              const rB = rect(b);
+              const rC = rect(document.getElementById("volume-lab-area"));
+              const left = rB.left - rC.left + 2;
+              const top = rB.top - rC.top + rB.height - 8;
+              shadow.style.left = `${left}px`;
+              shadow.style.top = `${top}px`;
+              shadow.style.bottom = "auto";
+              shadow.style.opacity = 0.45;
+
+              const zone = document.getElementById("pour-zone");
+              const inZone = intersects(rB, rect(zone));
+              if (inZone && !hasPoured) {
+                beakerReadyToPour = true;
+                b.style.transform = "rotate(-18deg)";
+              } else if (!hasPoured) {
+                beakerReadyToPour = false;
+                b.style.transform = "rotate(0deg)";
+              }
+            },
+            onDragEnd: () => {
+              if (beakerReadyToPour && !hasPoured) performPourSequence();
+            },
+          });
+        }
+
+        if (!hasPoured) {
+          b.style.left = "14px";
+          b.style.top = "auto";
+          b.style.bottom = "18px";
+          b.style.transform = "rotate(0deg)";
+          shadow.style.opacity = 0.45;
+          shadow.style.left = "14px";
+          shadow.style.bottom = "18px";
+          shadow.style.top = "auto";
+        }
+      }
+
+      function performPourSequence() {
+        if (!selectedSample || hasPoured) return;
+        hasPoured = true;
+
+        document.getElementById("bubble-info").classList.remove("hidden");
+        document.getElementById("eye-level-indicator").classList.remove("hidden");
+
+        const stream = document.getElementById("stream");
+        stream.style.opacity = "1";
+        stream.style.background = samples[selectedSample].color;
+
+        const b = document.getElementById("beaker-volume");
+        const cylinder = document.getElementById("cylinder-body");
+        const lab = document.getElementById("volume-lab-area");
+
+        const bR = rect(b);
+        const cR = rect(cylinder);
+        const lR = rect(lab);
+
+        const streamLeft = (bR.left - lR.left) + 78;
+        const streamTop = (bR.top - lR.top) + 24;
+        const streamHeight = (cR.top - lR.top) + 18 - streamTop;
+
+        stream.style.left = `${streamLeft}px`;
+        stream.style.top = `${streamTop}px`;
+        stream.style.height = `0px`;
+
+        const sample = samples[selectedSample];
+        const displaced = sample.displacedVol;
+        const initial = 50;
+        const finalVol = initial + displaced;
+
+        const startHeight = 50;
+        const endHeight = startHeight + displaced;
+
+        const granules = document.getElementById("granules-in-cylinder");
+        granules.style.background = sample.color;
+        granules.style.height = "0%";
+
+        const meniscus = document.getElementById("meniscus");
+        const meniscusCurve = document.getElementById("meniscus-curve");
+
+        const bubbleInterval = startBubblesDuringPour();
+        let t0 = performance.now();
+        const duration = 1400;
+
+        function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
+        function tick(now) {
+          const p = clamp((now - t0) / duration, 0, 1);
+
+          const h = streamHeight * (p < 0.12 ? p / 0.12 : p > 0.9 ? (1 - p) / 0.1 : 1);
+          stream.style.height = `${Math.max(0, h)}px`;
+
+          const currentHeight = startHeight + (endHeight - startHeight) * easeOutCubic(p);
+          document.getElementById("water-level").style.height = `${currentHeight}%`;
+
+          granules.style.height = `${Math.min(25, 25 * p)}%`;
+
+          meniscus.style.opacity = p > 0.65 ? "1" : "0";
+          meniscus.style.bottom = `${currentHeight}%`;
+          meniscusCurve.style.opacity = p > 0.65 ? "1" : "0";
+          meniscusCurve.style.bottom = `calc(${currentHeight}% - 3px)`;
+
+          if (p < 1) requestAnimationFrame(tick);
+          else {
+            clearInterval(bubbleInterval);
+            document.getElementById("bubbles-container").innerHTML = "";
+
+            document.getElementById("final-volume").textContent = `${finalVol} mL`;
+            currentVolume.final = finalVol;
+
+            const gV = document.getElementById("beaker-granules-volume");
+            gV.style.height = "10px";
+
+            stream.style.opacity = "0";
+            stream.style.height = "0px";
+
+            document.getElementById("volume-data").classList.remove("hidden");
+            document.getElementById("volume-data").classList.add("slide-in");
+            document.getElementById("recorded-final-vol").textContent = `${finalVol} mL`;
+            document.getElementById("recorded-sample-vol").textContent = `${finalVol - initial} mL`;
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function startBubblesDuringPour() {
+        const container = document.getElementById("bubbles-container");
+        container.innerHTML = "";
+        return setInterval(() => {
+          for (let i = 0; i < 2; i++) {
+            const bubble = document.createElement("div");
+            bubble.className = "bubble absolute rounded-full bg-white/60";
+            bubble.style.width = `${4 + Math.random() * 8}px`;
+            bubble.style.height = bubble.style.width;
+            bubble.style.left = `${10 + Math.random() * 80}%`;
+            bubble.style.bottom = "8%";
+            container.appendChild(bubble);
+            setTimeout(() => bubble.remove(), 2000);
+          }
+        }, 220);
+      }
+
+      // ===== Packing =====
+      function syncPackingMass() {
+        if (selectedSample) document.getElementById("packing-mass").textContent = `${samples[selectedSample].mass.toFixed(1)} g`;
+        else document.getElementById("packing-mass").textContent = `-- g`;
+      }
+
+      function setPackingPreset(which) {
+        packingLevel = which === "compact" ? 1 : 0;
+        applyPackingVisuals(true);
+      }
+
+      function labelForPackingLevel(level) {
+        if (level <= 0.15) return "Loose";
+        if (level >= 0.85) return "Compact";
+        return "Medium";
+      }
+
+      function applyPackingVisuals(withNudge = false) {
+        const svg = document.getElementById("particles-svg");
+        const airSpaces = document.getElementById("air-spaces");
+        const apparentVol = document.getElementById("apparent-volume");
+        const info = document.getElementById("packing-info");
+        const meter = document.getElementById("packing-meter");
+        const label = document.getElementById("packing-level-label");
+
+        const scaleY = 1 - (0.30 * packingLevel);
+        const translateY = 20 * packingLevel;
+        svg.style.transform = `scaleY(${scaleY}) translateY(${translateY}%)`;
+
+        const airOpacity = 1 - (0.88 * packingLevel);
+        airSpaces.style.opacity = String(airOpacity);
+
+        let looseBase = 35, compactBase = 28;
+        if (selectedSample) {
+          looseBase = samples[selectedSample].looseVol;
+          compactBase = samples[selectedSample].compactVol;
+        }
+        const vol = Math.round(looseBase - (looseBase - compactBase) * packingLevel);
+        apparentVol.textContent = `${vol} mL`;
+
+        meter.style.width = `${Math.round(packingLevel * 100)}%`;
+        label.textContent = labelForPackingLevel(packingLevel);
+
+        const looseBtn = document.getElementById("loose-btn");
+        const compactBtn = document.getElementById("compact-btn");
+        looseBtn.classList.remove("border-blue-600", "ring-2", "ring-blue-200");
+        compactBtn.classList.remove("border-blue-600", "ring-2", "ring-blue-200");
+        if (packingLevel <= 0.15) looseBtn.classList.add("border-blue-600", "ring-2", "ring-blue-200");
+        if (packingLevel >= 0.85) compactBtn.classList.add("border-blue-600", "ring-2", "ring-blue-200");
+
+        const title = labelForPackingLevel(packingLevel);
+        const sampleText = selectedSample ? `for <b>${selectedSample}</b>` : "for the sample";
+        if (title === "Loose") {
+          info.innerHTML = `<h4 class="font-extrabold text-slate-900">🌬️ Loose Packing</h4>
+            <p class="text-slate-700 text-sm mt-1 font-extrabold">More air spaces between particles ${sampleText}. Higher apparent volume, lower apparent density.</p>`;
+        } else if (title === "Compact") {
+          info.innerHTML = `<h4 class="font-extrabold text-slate-900">🗜️ Compacted Packing</h4>
+            <p class="text-slate-700 text-sm mt-1 font-extrabold">Fewer air spaces between particles ${sampleText}. Lower apparent volume, higher apparent density.</p>`;
+        } else {
+          info.innerHTML = `<h4 class="font-extrabold text-slate-900">↕️ Medium Packing</h4>
+            <p class="text-slate-700 text-sm mt-1 font-extrabold">Some air spaces remain ${sampleText}. Volume and density are between loose and compact states.</p>`;
+        }
+
+        if (withNudge) {
+          const container = document.getElementById("particles-container");
+          container.style.transform = "scale(1.01)";
+          setTimeout(() => (container.style.transform = "scale(1)"), 180);
+        }
+      }
+
+      function syncTamper() {
+        const tamper = document.getElementById("tamper");
+        if (!tamper || tamper.dataset.draggable) return;
+
+        tamper.dataset.draggable = "1";
+        let lastY = null;
+
+        makeDraggable(tamper, {
+          container: document.getElementById("packing-work-area"),
+          onDragStart: (e) => { lastY = e.clientY; },
+          onDragMove: ({ event }) => {
+            if (lastY == null) lastY = event.clientY;
+            const dy = event.clientY - lastY;
+            lastY = event.clientY;
+
+            packingLevel = clamp(packingLevel + (dy / 260), 0, 1);
+            applyPackingVisuals();
+          },
+          onDragEnd: () => {
+            tamper.style.left = "auto";
+            tamper.style.right = "14px";
+            tamper.style.top = "20px";
+          },
+        });
+      }
+
+      // ===== Calculate =====
+      function calculateDensity() {
+        if (!selectedSample) {
+          alert("Select a sample first (go back to Mass page).");
+          return;
+        }
+
+        const sample = samples[selectedSample];
+        const mass = sample.mass;
+        const looseVol = sample.looseVol;
+        const compactVol = sample.compactVol;
+
+        const looseDensity = (mass / looseVol).toFixed(2);
+        const compactDensity = (mass / compactVol).toFixed(2);
+        const diff = (((compactDensity - looseDensity) / looseDensity) * 100).toFixed(0);
+
+        document.getElementById("calc-mass").textContent = `${mass.toFixed(1)} g`;
+        document.getElementById("calc-loose-vol").textContent = `${looseVol} mL`;
+        document.getElementById("calc-compact-vol").textContent = `${compactVol} mL`;
+
+        document.getElementById("results-panel").classList.remove("opacity-50");
+        document.getElementById("loose-density").textContent = `${looseDensity} g/mL`;
+        document.getElementById("compact-density").textContent = `${compactDensity} g/mL`;
+
+        document.getElementById("density-diff").textContent = diff;
+        document.getElementById("result-comparison").classList.remove("hidden");
+
+        measuredSamples[selectedSample] = {
+          sample: selectedSample,
+          mass,
+          looseVol,
+          compactVol,
+          looseDensity,
+          compactDensity
+        };
+        if (!sampleOrder.includes(selectedSample)) sampleOrder.push(selectedSample);
+
+        const measurementPanel = document.getElementById("measurement-panel");
+        measurementPanel.classList.remove("hidden");
+
+        const count = Object.keys(measuredSamples).length;
+        document.querySelector("#measured-count span").textContent = `${count}/4`;
+
+        const calcBtn = document.getElementById("calculate-btn");
+        calcBtn.textContent = "✓ Calculated";
+        calcBtn.disabled = true;
+        calcBtn.classList.remove("pulse-soft");
+
+        if (count >= 4) {
+          document.getElementById("measure-next-btn").classList.add("hidden");
+          document.getElementById("go-results-btn").classList.remove("hidden");
+        }
+      }
+
+      function measureNextSample() {
+        selectedSample = null;
+        currentMass = 0;
+        currentVolume = { initial: 50, final: 50 };
+        packingLevel = 0;
+        beakerOnPan = false;
+        beakerReadyToPour = false;
+        hasPoured = false;
+
+        document.getElementById("mass-display").textContent = "0.00";
+        document.getElementById("sample-on-pan").classList.add("hidden");
+        document.getElementById("mass-data").classList.add("hidden");
+        document.getElementById("beaker-mass").classList.add("hidden");
+        document.getElementById("beaker-volume").classList.add("hidden");
+        document.getElementById("beaker-shadow-mass").style.opacity = 0;
+        document.getElementById("beaker-shadow-volume").style.opacity = 0;
+
+        resetVolumeSceneVisuals();
+
+        syncPackingMass();
+        syncPackingSampleRefs();
+        recolorPackingParticles();
+        applyPackingVisuals(true);
+
+        document.getElementById("results-panel").classList.add("opacity-50");
+        document.getElementById("loose-density").textContent = "-- g/mL";
+        document.getElementById("compact-density").textContent = "-- g/mL";
+        document.getElementById("result-comparison").classList.add("hidden");
+        document.getElementById("measurement-panel").classList.add("hidden");
+
+        const calcBtn = document.getElementById("calculate-btn");
+        calcBtn.disabled = false;
+        calcBtn.textContent = "🧮 Calculate Density";
+        calcBtn.classList.add("pulse-soft");
+
+        document.querySelectorAll(".sample-btn").forEach((btn) => btn.classList.remove("selected"));
+
+        goToScene(0);
+      }
+
+      function goToResultsPage() { goToScene(4); }
+
+      // ===== Results page =====
+      function populateResultsPage() {
+        const tbody = document.getElementById("results-table-body");
+        tbody.innerHTML = "";
+
+        let maxDensity = -Infinity;
+        let minDensity = Infinity;
+        let maxSample = "";
+        let minSample = "";
+
+        sampleOrder.forEach((name) => {
+          const d = measuredSamples[name];
+          const row = document.createElement("tr");
+          row.className = "border-b border-slate-200 hover:bg-slate-50 transition";
+          row.innerHTML = `
+            <td class="py-3 px-4 font-extrabold text-slate-900 capitalize">${d.sample}</td>
+            <td class="py-3 px-4 text-center text-slate-700 font-extrabold">${d.mass.toFixed(1)}</td>
+            <td class="py-3 px-4 text-center text-slate-700 font-extrabold">${d.looseVol}</td>
+            <td class="py-3 px-4 text-center text-slate-700 font-extrabold">${d.compactVol}</td>
+            <td class="py-3 px-4 text-center"><span class="bg-slate-50 text-slate-900 px-3 py-1 rounded-full font-extrabold border border-slate-200">${d.looseDensity}</span></td>
+            <td class="py-3 px-4 text-center"><span class="bg-slate-50 text-slate-900 px-3 py-1 rounded-full font-extrabold border border-slate-200">${d.compactDensity}</span></td>
+          `;
+          tbody.appendChild(row);
+
+          if (Number(d.compactDensity) > Number(maxDensity)) { maxDensity = d.compactDensity; maxSample = d.sample; }
+          if (Number(d.looseDensity) < Number(minDensity)) { minDensity = d.looseDensity; minSample = d.sample; }
+        });
+
+        document.getElementById("highest-density").textContent = maxSample ? `${maxDensity} g/mL` : "-- g/mL";
+        document.getElementById("highest-sample").textContent = maxSample ? maxSample.charAt(0).toUpperCase() + maxSample.slice(1) : "--";
+
+        document.getElementById("lowest-density").textContent = minSample ? `${minDensity} g/mL` : "-- g/mL";
+        document.getElementById("lowest-sample").textContent = minSample ? minSample.charAt(0).toUpperCase() + minSample.slice(1) : "--";
+
+        const count = Object.keys(measuredSamples).length;
+        document.getElementById("sample-count").textContent = `${count}/4`;
+
+        const insightsList = document.getElementById("insights-list");
+        insightsList.innerHTML = "";
+
+        const insights = [
+          `✓ You measured ${count} different samples`,
+          maxSample ? `✓ Highest density: ${maxSample.charAt(0).toUpperCase() + maxSample.slice(1)} (${maxDensity} g/mL)` : `✓ Highest density: --`,
+          minSample ? `✓ Lowest density: ${minSample.charAt(0).toUpperCase() + minSample.slice(1)} (${minDensity} g/mL)` : `✓ Lowest density: --`,
+          `✓ Compacting increases density by reducing air spaces (volume)`,
+          `✓ Density compares materials: same formula, different results`,
+        ];
+        insights.forEach((t) => {
+          const li = document.createElement("li");
+          li.textContent = t;
+          insightsList.appendChild(li);
+        });
+      }
+
+      // ===== Quiz =====
+      const correctAnswers = { 1: "b", 2: "a", 3: "b" };
+
+      function checkAnswer(questionNum, answer) {
+        if (answeredQuestions.has(questionNum)) return;
+        answeredQuestions.add(questionNum);
+
+        const isCorrect = correctAnswers[questionNum] === answer;
+        if (isCorrect) quizScore++;
+
+        const optionsContainer = document.getElementById(`q${questionNum}-options`);
+        optionsContainer.querySelectorAll("button").forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.add("opacity-60", "cursor-not-allowed");
+        });
+
+        optionsContainer.querySelectorAll("button").forEach((btn) => {
+          const btnAnswer = btn.textContent.trim().charAt(0).toLowerCase();
+          if (btnAnswer === correctAnswers[questionNum]) btn.classList.add("bg-emerald-50", "border-emerald-500");
+          else if (btnAnswer === answer && !isCorrect) btn.classList.add("bg-red-50", "border-red-500");
+        });
+
+        const feedback = document.getElementById(`q${questionNum}-feedback`);
+        feedback.classList.remove("hidden");
+
+        const feedbackMessages = {
+          1: isCorrect
+            ? "Correct! Compacting expels air spaces, reducing volume while mass stays the same."
+            : "Not quite. Mass doesn't increase—volume decreases when air spaces reduce.",
+          2: isCorrect
+            ? "Correct! Trapped air takes up space, making the measured volume larger than the particles alone."
+            : "Not quite. Trapped air DOES occupy space, increasing measured volume.",
+          3: isCorrect
+            ? "Correct! Eye-level reading avoids parallax error."
+            : "Not quite. Eye level is for accuracy (parallax).",
+        };
+
+        feedback.innerHTML = `
+          <div class="flex items-start gap-2">
+            <span class="text-xl">${isCorrect ? "✅" : "❌"}</span>
+            <p class="${isCorrect ? "text-emerald-800" : "text-red-800"} font-extrabold">${feedbackMessages[questionNum]}</p>
+          </div>
+        `;
+        feedback.className = `mt-3 p-4 rounded-xl border ${isCorrect ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"}`;
+
+        if (answeredQuestions.size === 3) {
+          setTimeout(() => {
+            if (quizScore === 3) showCelebration();
+            else showFinalScore();
+          }, 600);
+        }
+      }
+
+      function showCelebration() {
+        createConfetti();
+        createBalloons();
+        document.getElementById("celebration-modal").classList.remove("hidden");
+        if (timerInterval) clearInterval(timerInterval);
+      }
+
+      function showFinalScore() {
+        document.getElementById("final-score").classList.remove("hidden");
+        document.getElementById("score-value").textContent = quizScore;
+        if (timerInterval) clearInterval(timerInterval);
+      }
+
+      function createConfetti() {
+        const container = document.getElementById("celebration-container");
+        const colors = ["#007BFE", "#130F26", "#16a34a", "#f59e0b", "#ef4444"];
+        for (let i = 0; i < 55; i++) {
+          const confetti = document.createElement("div");
+          confetti.className = "confetti";
+          confetti.style.left = Math.random() * 100 + "%";
+          confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+          confetti.style.width = Math.random() * 8 + 4 + "px";
+          confetti.style.height = Math.random() * 8 + 4 + "px";
+          confetti.style.borderRadius = "50%";
+          confetti.style.animationDelay = Math.random() * 0.5 + "s";
+          container.appendChild(confetti);
+          setTimeout(() => confetti.remove(), 3500);
+        }
+      }
+
+      function createBalloons() {
+        const container = document.getElementById("celebration-container");
+        const balloons = ["🎈", "🎉", "🎊"];
+        for (let i = 0; i < 10; i++) {
+          const balloon = document.createElement("div");
+          balloon.className = "balloon";
+          balloon.textContent = balloons[Math.floor(Math.random() * balloons.length)];
+          balloon.style.left = Math.random() * 100 + "%";
+          balloon.style.bottom = "-50px";
+          balloon.style.animationDelay = Math.random() * 1 + "s";
+          container.appendChild(balloon);
+          setTimeout(() => balloon.remove(), 3500);
+        }
+      }
+
+      // ===== Restart =====
+      function restartLab() {
+        selectedSample = null;
+        currentMass = 0;
+        currentVolume = { initial: 50, final: 50 };
+        packingLevel = 0;
+
+        quizScore = 0;
+        answeredQuestions.clear();
+
+        measuredSamples = {};
+        sampleOrder = [];
+
+        beakerOnPan = false;
+        beakerReadyToPour = false;
+        hasPoured = false;
+
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
+        timerSeconds = 360;
+        updateTimerDisplay();
+
+        document.getElementById("mass-display").textContent = "0.00";
+        document.getElementById("sample-on-pan").classList.add("hidden");
+        document.getElementById("mass-data").classList.add("hidden");
+
+        document.getElementById("beaker-mass").classList.add("hidden");
+        document.getElementById("beaker-volume").classList.add("hidden");
+        document.getElementById("beaker-shadow-mass").style.opacity = 0;
+        document.getElementById("beaker-shadow-volume").style.opacity = 0;
+
+        resetVolumeSceneVisuals();
+        applyPackingVisuals(true);
+        syncPackingMass();
+        syncPackingSampleRefs();
+        recolorPackingParticles();
+
+        document.getElementById("results-panel").classList.add("opacity-50");
+        document.getElementById("loose-density").textContent = "-- g/mL";
+        document.getElementById("compact-density").textContent = "-- g/mL";
+        document.getElementById("result-comparison").classList.add("hidden");
+        document.getElementById("measurement-panel").classList.add("hidden");
+
+        document.getElementById("go-results-btn").classList.add("hidden");
+        document.getElementById("measure-next-btn").classList.remove("hidden");
+
+        const calcBtn = document.getElementById("calculate-btn");
+        calcBtn.disabled = false;
+        calcBtn.textContent = "🧮 Calculate Density";
+        calcBtn.classList.add("pulse-soft");
+
+        for (let i = 1; i <= 3; i++) {
+          const options = document.getElementById(`q${i}-options`);
+          options.querySelectorAll("button").forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove("opacity-60", "cursor-not-allowed", "bg-emerald-50", "border-emerald-500", "bg-red-50", "border-red-500");
+          });
+          document.getElementById(`q${i}-feedback`).classList.add("hidden");
+        }
+
+        document.getElementById("final-score").classList.add("hidden");
+        document.getElementById("celebration-modal").classList.add("hidden");
+        document.getElementById("timer-modal").classList.add("hidden");
+        document.getElementById("celebration-container").innerHTML = "";
+        document.querySelectorAll(".sample-btn").forEach((btn) => btn.classList.remove("selected"));
+
+        experimentStarted = false;
+        lockApp();
+        openStartModal();
+        goToScene(0);
+      }
+
+      // Init
+      updateTimerDisplay();
+      goToScene(0);
+      lockApp(); // locked until Start
+      // keep Start modal visible by default
+    </script>
+  </body>
+</html>
