@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liquid Density Laboratory</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+    * { box-sizing: border-box; }
+    body { font-family: 'Outfit', sans-serif; }
+    .mono-font { font-family: 'Space Mono', monospace; }
+
+    /* Eye-catching background */
+    body{
+      background:
+        radial-gradient(1200px 600px at 10% 10%, rgba(0,123,254,.10), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(16,185,129,.10), transparent 55%),
+        radial-gradient(900px 500px at 30% 90%, rgba(245,158,11,.10), transparent 55%),
+        #ffffff;
+    }
+
+    .draggable { cursor: grab; transition: transform .2s, box-shadow .2s; user-select:none; }
+    .draggable:active { cursor: grabbing; }
+    .draggable:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(0,123,254,.25); }
+
+    .drop-zone { transition: all .25s; }
+    .drop-zone.active { background: rgba(0,123,254,.08); border-color:#007BFE; transform: scale(1.01); }
+
+    .liquid-water { background: rgba(0, 123, 254, 0.4); }
+    .liquid-oil { background: rgba(255, 193, 7, 0.6); }
+    .liquid-paraffin { background: rgba(200, 200, 200, 0.5); }
+    .liquid-alcohol { background: rgba(139, 69, 19, 0.3); }
+
+    .popup { animation: popIn .25s ease-out; }
+    @keyframes popIn { from { transform: scale(.92); opacity:0; } to { transform: scale(1); opacity:1; } }
+
+    @keyframes float { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-5px);} }
+    .float-animation { animation: float 2s ease-in-out infinite; }
+
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(0,123,254,.35);} 50% { box-shadow: 0 0 0 10px rgba(0,123,254,0);} }
+    .pulse-hint { animation: pulse 2s infinite; }
+
+    .tab-btn.active { background:#007BFE; color:#fff; }
+    .tab-btn.locked { opacity:.55; cursor:not-allowed; filter: grayscale(.2); }
+    .tab-btn.locked::after { content:" 🔒"; }
+
+    .progress-step.completed { background:#007BFE; color:#fff; }
+    .progress-step.current { border:3px solid #007BFE; color:#007BFE; }
+
+    input[type="range"]{ -webkit-appearance:none; height:8px; background:#e5e7eb; border-radius:4px; }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none; width:20px; height:20px; background:#007BFE; border-radius:50%; cursor:pointer;
+    }
+
+    .mcq label { display:flex; gap:.5rem; align-items:flex-start; padding:.5rem; border:1px solid #e5e7eb; border-radius:.5rem; background:#fff; cursor:pointer; }
+    .mcq label:hover { background:#F0F5FD; border-color:#cfe0ff; }
+
+    /* Toasts */
+    @keyframes toastIn { from { transform: translateY(-8px); opacity:0 } to { transform: translateY(0); opacity:1 } }
+    .toast { animation: toastIn .18s ease-out; }
+
+    /* Touch-friendly tweaks */
+    @media (max-width: 640px){
+      .draggable { width: 5.25rem !important; height: 6rem !important; }
+      .drop-zone { min-height: 7rem; }
+    }
+  </style>
+</head>
+
+<body class="h-full text-gray-800 overflow-auto">
+  <div id="app" class="h-full w-full flex flex-col">
+
+    <!-- Start Modal -->
+    <div id="startModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-2xl p-8 max-w-lg mx-4 text-center popup">
+        <div class="w-20 h-20 mx-auto mb-6 bg-blue-50 rounded-full flex items-center justify-center">
+          <svg class="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+        </div>
+
+        <h1 id="modalTitle" class="text-3xl font-bold text-gray-800 mb-4">Liquid Density Laboratory</h1>
+        <p id="modalText" class="text-gray-600 mb-6">
+          Measure density using 3 methods, analyze results with a graph, then finish with a quiz.
+          Use “Next Step →” to move forward.
+        </p>
+
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+          <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium">🧪 Measure</span>
+          <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium">🧮 Auto-calc</span>
+          <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium">📈 Graph</span>
+          <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium">✅ Quiz</span>
+        </div>
+
+        <button id="startBtn"
+          class="w-full py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl transition-all transform hover:scale-105">
+          Start Laboratory →
+        </button>
+        <p class="text-xs text-gray-400 mt-3">Tip: on phones, tap an item then tap the target zone.</p>
+      </div>
+    </div>
+
+    <!-- Header (Upgraded) -->
+    <header class="bg-white/80 backdrop-blur border-b-2 border-blue-500 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <h1 id="labTitle" class="text-xl font-bold text-blue-600">🧪 Liquid Density Laboratory</h1>
+        <span id="savePill" class="hidden sm:inline-flex text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">Saved</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-2 mr-2">
+          <button id="exportCsvBtn" class="px-3 py-2 rounded-lg text-sm font-medium border bg-white hover:bg-blue-50">⬇️ Export CSV</button>
+          <button id="undoBtn" class="px-3 py-2 rounded-lg text-sm font-medium border bg-white hover:bg-blue-50 disabled:opacity-50" disabled>↩️ Undo</button>
+          <button id="resetAllBtn" class="px-3 py-2 rounded-lg text-sm font-medium border bg-white hover:bg-red-50">🧹 Reset All</button>
+        </div>
+
+        <span class="text-sm text-gray-500">Step:</span>
+        <span id="stepLabel" class="mono-font font-bold text-blue-600">1/5</span>
+      </div>
+    </header>
+
+    <!-- Progress -->
+    <div class="bg-gray-50 px-4 py-2 border-b flex items-center gap-2 overflow-x-auto">
+      <div id="step1" class="progress-step w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 shrink-0 current">1</div>
+      <div class="h-1 flex-1 min-w-4 bg-gray-200 rounded"></div>
+      <div id="step2" class="progress-step w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 shrink-0">2</div>
+      <div class="h-1 flex-1 min-w-4 bg-gray-200 rounded"></div>
+      <div id="step3" class="progress-step w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 shrink-0">3</div>
+      <div class="h-1 flex-1 min-w-4 bg-gray-200 rounded"></div>
+      <div id="step4" class="progress-step w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 shrink-0">4</div>
+      <div class="h-1 flex-1 min-w-4 bg-gray-200 rounded"></div>
+      <div id="step5" class="progress-step w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold bg-gray-200 shrink-0">5</div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white px-4 py-2 border-b flex gap-2 overflow-x-auto">
+      <button id="tab_method1" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap active" data-tab="method1">1) Mass–Volume</button>
+      <button id="tab_method2" class="tab-btn locked px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap bg-gray-100 pointer-events-none" data-tab="method2">2) Hydrometer</button>
+      <button id="tab_method3" class="tab-btn locked px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap bg-gray-100 pointer-events-none" data-tab="method3">3) Density Bottle</button>
+      <button id="tab_analysis" class="tab-btn locked px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap bg-gray-100 pointer-events-none" data-tab="analysis">4) Analysis</button>
+      <button id="tab_quiz" class="tab-btn locked px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap bg-gray-100 pointer-events-none" data-tab="quiz">5) Quiz</button>
+    </div>
+
+    <div class="flex-1 overflow-auto">
+
+      <!-- METHOD 1 -->
+      <div id="method1" class="tab-content p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <h3 class="font-semibold text-gray-700">🧪 Mass–Volume Method</h3>
+              <button type="button" class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50"
+                onclick="showPopup('🧮','Density = Mass ÷ Volume','Density = Mass ÷ Volume.')">Pop-up Text</button>
+            </div>
+
+            <div class="mb-4 p-3 bg-white rounded-lg border">
+              <label class="text-sm font-medium text-gray-600 mb-2 block">Select Liquid:</label>
+              <select id="liquidSelect" class="w-full p-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none">
+                <option value="water">💧 Water</option>
+                <option value="oil">🛢️ Oil</option>
+                <option value="paraffin">⬜ Paraffin</option>
+                <option value="alcohol">🍷 Alcohol</option>
+              </select>
+              <p class="text-xs text-gray-500 mt-2">Measure empty beaker mass → filled beaker mass → cylinder volume.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <div id="emptyBeaker" class="draggable w-20 h-24 bg-white border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center p-2 pulse-hint" draggable="true">
+                <svg class="w-10 h-12" viewBox="0 0 40 48" fill="none">
+                  <path d="M5 10 L5 40 Q5 45 10 45 L30 45 Q35 45 35 40 L35 10" stroke="#007BFE" stroke-width="2" fill="rgba(0,123,254,0.1)"/>
+                  <path d="M3 10 L37 10" stroke="#007BFE" stroke-width="2"/>
+                </svg>
+                <span class="text-xs font-medium text-gray-600">Empty</span>
+              </div>
+
+              <div id="filledBeaker" class="draggable w-20 h-24 bg-white border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center p-2 opacity-50 pointer-events-none" draggable="true">
+                <svg class="w-10 h-12" viewBox="0 0 40 48" fill="none">
+                  <path d="M5 10 L5 40 Q5 45 10 45 L30 45 Q35 45 35 40 L35 10" stroke="#007BFE" stroke-width="2" fill="rgba(0,123,254,0.1)"/>
+                  <path id="beakerLiquid" d="M7 20 L7 40 Q7 43 10 43 L30 43 Q33 43 33 40 L33 20 Z" fill="rgba(0,123,254,0.4)"/>
+                  <path d="M3 10 L37 10" stroke="#007BFE" stroke-width="2"/>
+                </svg>
+                <span class="text-xs font-medium text-gray-600">Filled</span>
+              </div>
+
+              <div id="cylinder" class="draggable w-16 h-24 bg-white border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center p-2 opacity-50 pointer-events-none" draggable="true">
+                <svg class="w-8 h-14" viewBox="0 0 32 56" fill="none">
+                  <rect x="4" y="4" width="24" height="48" rx="2" stroke="#007BFE" stroke-width="2" fill="rgba(0,123,254,0.1)"/>
+                  <rect id="cylinderLiquid" x="6" y="20" width="20" height="30" fill="rgba(0,123,254,0.4)"/>
+                  <line x1="4" y1="14" x2="10" y2="14" stroke="#007BFE" stroke-width="1"/>
+                  <line x1="4" y1="24" x2="10" y2="24" stroke="#007BFE" stroke-width="1"/>
+                  <line x1="4" y1="34" x2="10" y2="34" stroke="#007BFE" stroke-width="1"/>
+                  <line x1="4" y1="44" x2="10" y2="44" stroke="#007BFE" stroke-width="1"/>
+                </svg>
+                <span class="text-xs font-medium text-gray-600">Cylinder</span>
+              </div>
+            </div>
+
+            <div id="instruction" class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p class="text-sm text-blue-700">👆 <strong>Step 1:</strong> Drag/tap the empty beaker to the balance to measure its mass.</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <h3 class="font-semibold text-gray-700 mb-3">⚖️ Digital Balance</h3>
+              <div id="balanceZone" class="drop-zone w-full h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-white">
+                <span class="text-gray-400">Drop / Tap zone</span>
+              </div>
+              <div class="mt-3 p-3 bg-gray-900 rounded-lg text-center">
+                <span class="mono-font text-3xl text-green-400" id="balanceReading">0.00 g</span>
+              </div>
+              <p class="text-xs text-gray-500 mt-2 text-center">Auto-resets after weighing.</p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <h3 class="font-semibold text-gray-700 mb-3">📏 Measuring Cylinder (Volume)</h3>
+              <div id="cylinderZone" class="drop-zone w-full h-24 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-white">
+                <span class="text-gray-400">Drop / Tap cylinder here</span>
+              </div>
+              <div class="mt-3 p-3 bg-gray-900 rounded-lg text-center">
+                <span class="mono-font text-3xl text-green-400" id="volumeReading">0.0 mL</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border-2 border-blue-500 card-glow">
+              <h3 class="font-semibold text-blue-500 mb-3">📊 Calculated Density</h3>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">Empty</span>
+                  <p class="mono-font font-bold text-gray-800" id="m1Display">-- g</p>
+                </div>
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">With Liquid</span>
+                  <p class="mono-font font-bold text-gray-800" id="m2Display">-- g</p>
+                </div>
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">Volume</span>
+                  <p class="mono-font font-bold text-gray-800" id="volDisplay">-- mL</p>
+                </div>
+              </div>
+
+              <div class="mt-3 p-3 bg-blue-50 rounded-lg text-center">
+                <span class="text-sm text-gray-600">Density = Mass ÷ Volume</span>
+                <p class="mono-font text-2xl font-bold text-blue-500" id="densityResult">-- g/mL</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3">
+                <button id="recordBtn" class="w-full py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                  Record Result
+                </button>
+                <button id="resetM1Btn" class="w-full py-2 bg-white border rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                  Reset Method 1
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-700">🗂️ Recorded Results (Mass–Volume)</h3>
+                <button class="px-3 py-1 text-xs rounded-lg bg-white border hover:bg-blue-50" onclick="clearRecords('method1')">Clear</button>
+              </div>
+              <div id="method1Records" class="space-y-2 text-sm text-gray-600">
+                <div class="text-gray-500">No recorded results yet.</div>
+              </div>
+
+              <button id="nextToHydro" class="mt-3 w-full py-3 bg-[#007BFE] text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Next Step → Hydrometer
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- METHOD 2 -->
+      <div id="method2" class="tab-content hidden p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <h3 class="font-semibold text-gray-700">🎯 Hydrometer Simulation</h3>
+              <button type="button" class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50"
+                onclick="showPopup('💡','Hydrometer','A hydrometer sinks deeper in less dense liquids and floats higher in denser ones.')">
+                Pop-up Explanation
+              </button>
+            </div>
+
+            <div class="flex justify-center mb-4">
+              <div class="relative w-32 h-64 bg-white border-2 border-blue-500 rounded-b-full overflow-hidden">
+                <div id="hydroLiquid" class="absolute bottom-0 w-full h-48 liquid-water transition-all duration-300"></div>
+                <div id="hydrometer" class="absolute left-1/2 -translate-x-1/2 w-6 float-animation" style="bottom: 60px;">
+                  <svg viewBox="0 0 24 120" class="w-full">
+                    <ellipse cx="12" cy="100" rx="10" ry="15" fill="#fff" stroke="#007BFE" stroke-width="2" />
+                    <rect x="10" y="10" width="4" height="90" fill="#fff" stroke="#007BFE" stroke-width="1" />
+                    <line x1="10" y1="20" x2="14" y2="20" stroke="#007BFE" />
+                    <line x1="10" y1="30" x2="14" y2="30" stroke="#007BFE" />
+                    <line x1="10" y1="40" x2="14" y2="40" stroke="#007BFE" />
+                    <line x1="10" y1="50" x2="14" y2="50" stroke="#007BFE" />
+                    <line x1="10" y1="60" x2="14" y2="60" stroke="#007BFE" />
+                    <line x1="10" y1="70" x2="14" y2="70" stroke="#007BFE" />
+                    <line x1="10" y1="80" x2="14" y2="80" stroke="#007BFE" />
+                  </svg>
+                </div>
+                <div class="absolute right-2 top-4 text-xs mono-font text-gray-500">
+                  <div class="mb-4">1.2</div>
+                  <div class="mb-4">1.1</div>
+                  <div class="mb-4">1.0</div>
+                  <div class="mb-4">0.9</div>
+                  <div class="mb-4">0.8</div>
+                  <div>0.7</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 bg-white rounded-lg border">
+              <label class="text-sm font-medium text-gray-600 mb-2 block">Change Liquid:</label>
+              <input type="range" id="hydroSlider" min="0" max="3" value="0" class="w-full" />
+              <div class="flex justify-between text-xs text-gray-500 mt-1"><span>Water</span><span>Oil</span><span>Paraffin</span><span>Alcohol</span></div>
+            </div>
+
+            <div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <p class="text-sm text-blue-700">💡 “A hydrometer sinks deeper in less dense liquids and floats higher in denser ones.”</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-white rounded-xl p-4 border-2 border-blue-500 card-glow">
+              <h3 class="font-semibold text-blue-500 mb-3">📖 Hydrometer Reading</h3>
+              <div class="p-4 bg-gray-900 rounded-lg text-center">
+                <span class="text-sm text-gray-400">Current Liquid: </span>
+                <span class="text-green-400 font-medium" id="hydroLiquidName">Water</span>
+                <p class="mono-font text-4xl text-green-400 mt-2" id="hydroReading">1.000</p>
+                <span class="text-gray-400 text-sm">g/mL</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3">
+                <button id="recordHydroBtn" class="w-full py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors">
+                  Record Result
+                </button>
+                <button id="resetHydroBtn" class="w-full py-2 bg-white border rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                  Reset Method 2
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-700">🗂️ Recorded Results (Hydrometer)</h3>
+                <button class="px-3 py-1 text-xs rounded-lg bg-white border hover:bg-blue-50" onclick="clearRecords('method2')">Clear</button>
+              </div>
+              <div id="method2Records" class="space-y-2 text-sm text-gray-600">
+                <div class="text-gray-500">No recorded results yet.</div>
+              </div>
+
+              <button id="nextToBottle" class="mt-3 w-full py-3 bg-[#007BFE] text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Next Step → Density Bottle
+              </button>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border card-glow">
+              <h4 class="font-semibold text-gray-700 mb-2">📋 Standard Density Reference</h4>
+              <table class="w-full text-sm">
+                <thead><tr class="border-b"><th class="py-2 text-left text-gray-600">Liquid</th><th class="py-2 text-right text-gray-600">Standard</th></tr></thead>
+                <tbody>
+                  <tr class="border-b"><td class="py-2">Water</td><td class="py-2 text-right mono-font">1.000</td></tr>
+                  <tr class="border-b"><td class="py-2">Oil</td><td class="py-2 text-right mono-font">0.920</td></tr>
+                  <tr class="border-b"><td class="py-2">Paraffin</td><td class="py-2 text-right mono-font">0.800</td></tr>
+                  <tr><td class="py-2">Alcohol</td><td class="py-2 text-right mono-font">0.789</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- METHOD 3 -->
+      <div id="method3" class="tab-content hidden p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <h3 class="font-semibold text-gray-700">🍼 Density Bottle Method</h3>
+              <button type="button" class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50"
+                onclick="showPopup('💡','Density Bottle','Density bottles give more accurate results due to fixed volume.')">
+                Pop-up Text
+              </button>
+            </div>
+
+            <div class="mb-4 p-3 bg-white rounded-lg border">
+              <label class="text-sm font-medium text-gray-600 mb-2 block">Select Liquid:</label>
+              <select id="bottleLiquidSelect" class="w-full p-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none">
+                <option value="water">💧 Water</option>
+                <option value="oil">🛢️ Oil</option>
+                <option value="paraffin">⬜ Paraffin</option>
+                <option value="alcohol">🍷 Alcohol</option>
+              </select>
+              <p class="text-xs text-gray-500 mt-2">Fixed volume: <span class="mono-font font-bold">25.00 mL</span></p>
+            </div>
+
+            <div class="flex flex-wrap gap-3 mb-4">
+              <div id="emptyBottle" class="draggable w-20 h-24 bg-white border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center p-2 pulse-hint" draggable="true">
+                <svg class="w-10 h-14" viewBox="0 0 40 56" fill="none">
+                  <path d="M15 4 L25 4 L25 12 L30 16 L30 50 Q30 54 26 54 L14 54 Q10 54 10 50 L10 16 L15 12 Z" stroke="#007BFE" stroke-width="2" fill="rgba(0,123,254,0.1)"/>
+                  <circle cx="20" cy="8" r="4" fill="#007BFE"/>
+                </svg>
+                <span class="text-xs font-medium text-gray-600">Empty</span>
+              </div>
+
+              <div id="filledBottle" class="draggable w-20 h-24 bg-white border-2 border-blue-500 rounded-lg flex flex-col items-center justify-center p-2 opacity-50 pointer-events-none" draggable="true">
+                <svg class="w-10 h-14" viewBox="0 0 40 56" fill="none">
+                  <path d="M15 4 L25 4 L25 12 L30 16 L30 50 Q30 54 26 54 L14 54 Q10 54 10 50 L10 16 L15 12 Z" stroke="#007BFE" stroke-width="2" fill="rgba(0,123,254,0.1)"/>
+                  <path id="bottleLiquid" d="M12 20 L28 20 L28 50 Q28 52 26 52 L14 52 Q12 52 12 50 Z" fill="rgba(0,123,254,0.4)"/>
+                  <circle cx="20" cy="8" r="4" fill="#007BFE"/>
+                </svg>
+                <span class="text-xs font-medium text-gray-600">Filled</span>
+              </div>
+            </div>
+
+            <div id="bottleInstruction" class="mt-2 p-3 bg-gray-100 rounded-lg">
+              <p class="text-sm text-gray-700">👆 <strong>Step 1:</strong> Drag/tap empty density bottle to balance.</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <h3 class="font-semibold text-gray-700 mb-3">⚖️ Digital Balance</h3>
+              <div id="bottleBalanceZone" class="drop-zone w-full h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-white">
+                <span class="text-gray-400">Drop / Tap zone</span>
+              </div>
+              <div class="mt-3 p-3 bg-gray-900 rounded-lg text-center">
+                <span class="mono-font text-3xl text-green-400" id="bottleBalanceReading">0.00 g</span>
+              </div>
+              <p class="text-xs text-gray-500 mt-2 text-center">Auto-resets after weighing.</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-4 border-2 border-blue-500 card-glow">
+              <h3 class="font-semibold text-blue-500 mb-3">📊 Density Calculation</h3>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">Empty Bottle</span>
+                  <p class="mono-font font-bold text-gray-800" id="bottleM1">-- g</p>
+                </div>
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">With Liquid</span>
+                  <p class="mono-font font-bold text-gray-800" id="bottleM2">-- g</p>
+                </div>
+                <div class="p-2 bg-gray-50 rounded-lg">
+                  <span class="text-xs text-gray-500">Fixed Volume</span>
+                  <p class="mono-font font-bold text-blue-500">25.00 mL</p>
+                </div>
+              </div>
+
+              <div class="mt-3 p-3 bg-blue-50 rounded-lg text-center">
+                <span class="text-sm text-gray-600">Density = (M2 - M1) ÷ 25.00</span>
+                <p class="mono-font text-2xl font-bold text-blue-500" id="bottleDensity">-- g/mL</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3">
+                <button id="bottleRecordBtn" class="w-full py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                  Record Result
+                </button>
+                <button id="resetM3Btn" class="w-full py-2 bg-white border rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                  Reset Method 3
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-700">🗂️ Recorded Results (Density Bottle)</h3>
+                <button class="px-3 py-1 text-xs rounded-lg bg-white border hover:bg-blue-50" onclick="clearRecords('method3')">Clear</button>
+              </div>
+              <div id="method3Records" class="space-y-2 text-sm text-gray-600">
+                <div class="text-gray-500">No recorded results yet.</div>
+              </div>
+
+              <button id="nextToAnalysis" class="mt-3 w-full py-3 bg-[#007BFE] text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Next Step → Analysis
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ANALYSIS -->
+      <div id="analysis" class="tab-content hidden p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <div class="bg-white rounded-xl p-4 border-2 border-blue-500 card-glow">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <h3 class="font-semibold text-blue-500">📊 Data Analysis</h3>
+              <div class="flex gap-2">
+                <button class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50" onclick="refreshAnalysis(); refreshGraph();">Refresh</button>
+                <button class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50" onclick="exportSummaryPopup()">Summary</button>
+              </div>
+            </div>
+
+            <div class="p-3 bg-blue-50 rounded-lg border border-blue-100">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p class="text-sm text-gray-700">Choose a liquid to compare methods:</p>
+                  <p class="text-xs text-gray-500">Graph + table update using this selection.</p>
+                </div>
+                <select id="analysisLiquidSelect" class="p-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none bg-white">
+                  <option value="water">Water</option>
+                  <option value="oil">Oil</option>
+                  <option value="paraffin">Paraffin</option>
+                  <option value="alcohol">Alcohol</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-4 overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b bg-gray-50">
+                    <th class="py-2 px-2 text-left">Method</th>
+                    <th class="py-2 px-2 text-right">Recorded Mean</th>
+                    <th class="py-2 px-2 text-right">Standard</th>
+                    <th class="py-2 px-2 text-right">% Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-b">
+                    <td class="py-2 px-2">Mass–Volume</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_mv_mean">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_std_1">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_mv_err">--</td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 px-2">Hydrometer</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_hy_mean">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_std_2">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_hy_err">--</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 px-2">Density Bottle</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_db_mean">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_std_3">--</td>
+                    <td class="py-2 px-2 text-right mono-font" id="a_db_err">--</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-4 p-3 bg-white rounded-lg border">
+              <h4 class="font-semibold text-gray-700 mb-2">🏁 Most Consistent Method</h4>
+              <p class="text-xs text-gray-500">Consistency = smallest spread (max − min) of recorded values for the selected liquid.</p>
+              <div class="mt-2 p-3 bg-gray-50 rounded-lg border">
+                <div class="text-xs text-gray-500">Result</div>
+                <div class="text-lg font-bold text-gray-800" id="mostConsistent">--</div>
+                <div class="text-xs text-gray-500 mt-1" id="consistentReason">Record at least 2 results per method (same liquid).</div>
+              </div>
+            </div>
+
+            <button id="nextToQuiz" class="mt-4 w-full py-3 bg-[#007BFE] text-white rounded-lg font-medium hover:bg-blue-600 transition-colors">
+              Next Step → Quiz
+            </button>
+          </div>
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <h3 class="font-semibold text-gray-700">📈 Liquid Density Graph</h3>
+              <button class="text-xs px-3 py-1 rounded-lg bg-white border hover:bg-blue-50" onclick="refreshGraph()">Update Graph</button>
+            </div>
+
+            <div class="p-3 bg-white rounded-lg border">
+              <p class="text-sm text-gray-700">
+                Bar chart compares the <strong>recorded mean density</strong> for each method against the <strong>standard density</strong>.
+              </p>
+            </div>
+
+            <div class="mt-4 bg-white rounded-xl border p-3 overflow-hidden">
+              <svg id="densityChart" viewBox="0 0 520 280" class="w-full h-[280px]"></svg>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- QUIZ -->
+      <div id="quiz" class="tab-content hidden p-4">
+        <div class="max-w-3xl mx-auto space-y-4">
+
+          <div class="bg-white rounded-xl p-4 border-2 border-blue-500 card-glow">
+            <h3 class="font-semibold text-blue-500 mb-2">✅ Quiz (Multiple Choice)</h3>
+            <p class="text-sm text-gray-600">Answer the questions below, then click <strong>Check Quiz</strong>.</p>
+          </div>
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <h4 class="font-semibold text-gray-800 mb-3">1) Which method gave the most consistent density values? Why?</h4>
+            <div class="mcq space-y-2">
+              <label><input type="radio" name="q1" value="a" class="mt-1"> <span>Mass–Volume, because it uses beaker and cylinder which are always perfectly accurate.</span></label>
+              <label><input type="radio" name="q1" value="b" class="mt-1"> <span>Hydrometer, because it directly measures mass using buoyancy force.</span></label>
+              <label><input type="radio" name="q1" value="c" class="mt-1"> <span>Density Bottle, because the bottle has a fixed, precise volume which reduces volume measurement variation.</span></label>
+            </div>
+          </div>
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <h4 class="font-semibold text-gray-800 mb-3">2) Why does the hydrometer not require direct mass measurement?</h4>
+            <div class="mcq space-y-2">
+              <label><input type="radio" name="q2" value="a" class="mt-1"> <span>Because it works by buoyancy: it floats at a level that depends on liquid density.</span></label>
+              <label><input type="radio" name="q2" value="b" class="mt-1"> <span>Because it automatically subtracts the beaker mass from the total.</span></label>
+              <label><input type="radio" name="q2" value="c" class="mt-1"> <span>Because density is always the same for all liquids.</span></label>
+            </div>
+          </div>
+
+          <div class="bg-gray-50 rounded-xl p-4 border-2 border-gray-200 card-glow">
+            <h4 class="font-semibold text-gray-800 mb-3">3) How does repeated measurement improve reliability?</h4>
+            <div class="mcq space-y-2">
+              <label><input type="radio" name="q3" value="a" class="mt-1"> <span>It increases random errors, making results less reliable.</span></label>
+              <label><input type="radio" name="q3" value="b" class="mt-1"> <span>It reduces the effect of random errors by allowing comparison and a mean value.</span></label>
+              <label><input type="radio" name="q3" value="c" class="mt-1"> <span>It changes the true density of the liquid.</span></label>
+            </div>
+          </div>
+
+          <button class="w-full py-3 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors" onclick="checkQuiz()">
+            Check Quiz
+          </button>
+
+          <div id="quizFeedback" class="hidden bg-white rounded-xl p-4 border"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Popup -->
+    <div id="popup" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+      <div class="bg-white rounded-xl p-6 max-w-sm mx-4 popup">
+        <div class="text-4xl text-center mb-3" id="popupIcon">💡</div>
+        <h3 class="text-lg font-bold text-center text-gray-800 mb-2" id="popupTitle">Info</h3>
+        <p class="text-gray-600 text-center mb-4" id="popupText"></p>
+        <button onclick="closePopup()" class="w-full py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600">Got it!</button>
+      </div>
+    </div>
+
+    <!-- Toast Host -->
+    <div id="toastHost" class="fixed top-4 right-4 z-[60] space-y-2"></div>
+
+    <!-- Tap hint -->
+    <div id="tapHint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[55] hidden">
+      <div class="px-4 py-2 rounded-full bg-gray-900 text-white text-sm shadow-lg">
+        📱 Tap an item, then tap a target zone to place it.
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ---------------- Config (Element SDK) ----------------
+    const defaultConfig = {
+      lab_title: '🧪 Liquid Density Laboratory',
+      instruction_text: 'Measure density using three methods, analyze with a graph, then complete a quiz.',
+      primary_color: '#007BFE',
+      background_color: '#FFFFFF',
+      text_color: '#1F2937',
+      surface_color: '#F9FAFB',
+      accent_color: '#007BFE'
+    };
+
+    window.elementSdk?.init?.({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        document.getElementById('labTitle').textContent = config.lab_title || defaultConfig.lab_title;
+        document.getElementById('modalTitle').textContent = (config.lab_title || defaultConfig.lab_title).replace('🧪 ', '');
+        document.getElementById('modalText').textContent = config.instruction_text || defaultConfig.instruction_text;
+
+        document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+        document.body.style.color = config.text_color || defaultConfig.text_color;
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (value) => window.elementSdk.setConfig({ background_color: value }) },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (value) => window.elementSdk.setConfig({ surface_color: value }) },
+          { get: () => config.text_color || defaultConfig.text_color, set: (value) => window.elementSdk.setConfig({ text_color: value }) },
+          { get: () => config.primary_color || defaultConfig.primary_color, set: (value) => window.elementSdk.setConfig({ primary_color: value }) },
+          { get: () => config.accent_color || defaultConfig.accent_color, set: (value) => window.elementSdk.setConfig({ accent_color: value }) }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['lab_title', config.lab_title || defaultConfig.lab_title],
+        ['instruction_text', config.instruction_text || defaultConfig.instruction_text]
+      ])
+    });
+
+    // ---------------- Data ----------------
+    const standardDensities = { water: 1.000, oil: 0.920, paraffin: 0.800, alcohol: 0.789 };
+    const liquidColors = {
+      water: 'rgba(0, 123, 254, 0.4)',
+      oil: 'rgba(255, 193, 7, 0.6)',
+      paraffin: 'rgba(200, 200, 200, 0.5)',
+      alcohol: 'rgba(139, 69, 19, 0.3)'
+    };
+    const liquidClasses = { water: 'liquid-water', oil: 'liquid-oil', paraffin: 'liquid-paraffin', alcohol: 'liquid-alcohol' };
+
+    // recorded arrays (persisted)
+    let measurements = {
+      method1: [], // {liquid, density, m1, m2, volume, ts}
+      method2: [], // {liquid, density, ts}
+      method3: []  // {liquid, density, m1, m2, ts}
+    };
+
+    // working states (current measurement in progress)
+    const m1State = { m1: null, m2: null, volume: null, liquid: 'water' };
+    const m3State = { m1: null, m2: null, liquid: 'water' };
+
+    // undo stack
+    const undoStack = [];
+
+    // ---------------- Helpers ----------------
+    const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    const qs = (id) => document.getElementById(id);
+
+    function toast(msg, type='info') {
+      const host = qs('toastHost');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-gray-900 text-white',
+        ok: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-500 text-white',
+        err: 'bg-rose-600 text-white'
+      };
+      el.className = `toast px-4 py-3 rounded-xl shadow-lg ${styles[type]} max-w-sm`;
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => el.remove(), 2400);
+    }
+
+    function showSavedPill() {
+      const pill = qs('savePill');
+      if (!pill) return;
+      pill.classList.remove('hidden');
+      pill.textContent = 'Saved';
+      setTimeout(() => pill.classList.add('hidden'), 1200);
+    }
+
+    // ---------------- Persistence ----------------
+    const STORAGE_KEY = 'liquid_density_lab_v2';
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ measurements }));
+        showSavedPill();
+        qs('undoBtn').disabled = undoStack.length === 0;
+      } catch (e) {
+        console.warn('Save failed', e);
+        toast('Could not save (storage blocked).', 'warn');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed?.measurements) measurements = parsed.measurements;
+      } catch (e) {
+        console.warn('Load failed', e);
+      }
+    }
+
+    function resetAll() {
+      measurements = { method1: [], method2: [], method3: [] };
+      undoStack.length = 0;
+      saveState();
+      refreshAllRecords();
+      refreshAnalysis();
+      refreshGraph();
+
+      qs('nextToHydro').disabled = true;
+      qs('nextToBottle').disabled = true;
+      qs('nextToAnalysis').disabled = true;
+
+      lockFrom('method2');
+      toast('All results cleared.', 'ok');
+    }
+
+    function lockFrom(tabName) {
+      const order = ['method1','method2','method3','analysis','quiz'];
+      const idx = order.indexOf(tabName);
+      order.slice(idx).forEach(t => {
+        const tabBtn = qs(`tab_${t}`);
+        if (!tabBtn) return;
+        tabBtn.classList.add('locked','pointer-events-none','bg-gray-100');
+        tabBtn.classList.remove('active');
+      });
+      goToTab('method1');
+      updateStepIndicator(1);
+    }
+
+    function exportCsv() {
+      const rows = [];
+      rows.push(['method','liquid','density_g_per_ml','m1_g','m2_g','volume_ml','timestamp'].join(','));
+
+      const pushRow = (m, r) => {
+        const ts = new Date(r.ts).toISOString();
+        rows.push([
+          m,
+          r.liquid,
+          Number(r.density).toFixed(4),
+          r.m1 ?? '',
+          r.m2 ?? '',
+          r.volume ?? (m==='method3' ? 25.00 : ''),
+          ts
+        ].join(','));
+      };
+
+      measurements.method1.forEach(r => pushRow('method1', r));
+      measurements.method2.forEach(r => pushRow('method2', r));
+      measurements.method3.forEach(r => pushRow('method3', r));
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'liquid_density_results.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('CSV exported.', 'ok');
+    }
+
+    function undoLast() {
+      const last = undoStack.pop();
+      if (!last) return;
+      measurements[last.method].pop();
+      saveState();
+      refreshAllRecords();
+      refreshAnalysis();
+      refreshGraph();
+      toast('Last record undone.', 'ok');
+    }
+
+    // ---------------- Start ----------------
+    qs('startBtn').addEventListener('click', startLab);
+
+    function startLab() {
+      qs('startModal').classList.add('hidden');
+
+      loadState();
+
+      initTabs();
+      initDragDrop();
+      initTapToDrop();     // ✅ touch fix
+      initButtons();
+
+      m1State.liquid = qs('liquidSelect').value;
+      m3State.liquid = qs('bottleLiquidSelect').value;
+      updateBeakerLiquidColor(m1State.liquid);
+      updateCylinderLiquidColor(m1State.liquid);
+      updateBottleLiquidColor(m3State.liquid);
+
+      updateHydrometer();
+      refreshAllRecords();
+      refreshAnalysis();
+      refreshGraph();
+
+      // progression if data exists
+      if (measurements.method1.length) { qs('nextToHydro').disabled = false; unlockTab('method2'); }
+      if (measurements.method2.length) { qs('nextToBottle').disabled = false; unlockTab('method3'); }
+      if (measurements.method3.length) { qs('nextToAnalysis').disabled = false; unlockTab('analysis'); }
+
+      qs('undoBtn').disabled = undoStack.length === 0;
+    }
+
+    // ---------------- Tabs / Step ----------------
+    function initTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('locked')) return;
+
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.classList.add('bg-gray-100');
+          });
+          btn.classList.add('active');
+          btn.classList.remove('bg-gray-100');
+
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+          qs(btn.dataset.tab).classList.remove('hidden');
+
+          const tabIndex = ['method1', 'method2', 'method3', 'analysis', 'quiz'].indexOf(btn.dataset.tab);
+          updateStepIndicator(tabIndex + 1);
+        });
+      });
+
+      qs('nextToQuiz').addEventListener('click', () => { unlockTab('quiz'); goToTab('quiz'); });
+    }
+
+    function unlockTab(tabName) {
+      const tabBtn = qs(`tab_${tabName}`);
+      tabBtn.classList.remove('locked', 'pointer-events-none');
+    }
+
+    function goToTab(tabName) {
+      const tabBtn = qs(`tab_${tabName}`);
+      if (tabBtn.classList.contains('locked')) return;
+      tabBtn.click();
+    }
+
+    function updateStepIndicator(step) {
+      for (let i = 1; i <= 5; i++) {
+        const el = qs(`step${i}`);
+        el.classList.remove('completed', 'current');
+        if (i < step) el.classList.add('completed');
+        else if (i === step) el.classList.add('current');
+      }
+      qs('stepLabel').textContent = `${step}/5`;
+    }
+
+    // ---------------- Buttons ----------------
+    function initButtons() {
+      qs('exportCsvBtn')?.addEventListener('click', exportCsv);
+      qs('undoBtn')?.addEventListener('click', undoLast);
+      qs('resetAllBtn')?.addEventListener('click', resetAll);
+
+      qs('liquidSelect').addEventListener('change', (e) => {
+        m1State.liquid = e.target.value;
+        updateBeakerLiquidColor(m1State.liquid);
+        updateCylinderLiquidColor(m1State.liquid);
+      });
+
+      qs('bottleLiquidSelect').addEventListener('change', (e) => {
+        m3State.liquid = e.target.value;
+        updateBottleLiquidColor(m3State.liquid);
+      });
+
+      qs('recordBtn').addEventListener('click', () => {
+        if (!(m1State.m1 != null && m1State.m2 != null && m1State.volume != null)) {
+          toast('Complete empty → filled → cylinder first.', 'warn');
+          return;
+        }
+
+        const liquid = m1State.liquid;
+        const liquidMass = m1State.m2 - m1State.m1;
+        const density = liquidMass / m1State.volume;
+
+        measurements.method1.push({
+          liquid, density,
+          m1: m1State.m1, m2: m1State.m2, volume: m1State.volume,
+          ts: Date.now()
+        });
+
+        undoStack.push({ method: 'method1' });
+        saveState();
+
+        showPopup('✅', 'Recorded!', `Mass–Volume (${cap(liquid)}): ${density.toFixed(3)} g/mL`);
+        refreshAllRecords();
+        refreshAnalysis();
+        refreshGraph();
+
+        qs('nextToHydro').disabled = false;
+        unlockTab('method2');
+        resetMethod1();
+      });
+
+      qs('resetM1Btn').addEventListener('click', resetMethod1);
+      qs('nextToHydro').addEventListener('click', () => goToTab('method2'));
+
+      qs('hydroSlider').addEventListener('input', updateHydrometer);
+
+      qs('recordHydroBtn').addEventListener('click', () => {
+        const { liquid, reading } = currentHydro();
+        measurements.method2.push({ liquid, density: reading, ts: Date.now() });
+
+        undoStack.push({ method: 'method2' });
+        saveState();
+
+        showPopup('✅', 'Recorded!', `Hydrometer (${cap(liquid)}): ${reading.toFixed(3)} g/mL`);
+        refreshAllRecords();
+        refreshAnalysis();
+        refreshGraph();
+
+        qs('nextToBottle').disabled = false;
+        unlockTab('method3');
+      });
+
+      qs('resetHydroBtn').addEventListener('click', () => { qs('hydroSlider').value = 0; updateHydrometer(); });
+      qs('nextToBottle').addEventListener('click', () => goToTab('method3'));
+
+      qs('bottleRecordBtn').addEventListener('click', () => {
+        if (!(m3State.m1 != null && m3State.m2 != null)) {
+          toast('Measure empty bottle, then filled bottle first.', 'warn');
+          return;
+        }
+
+        const liquid = m3State.liquid;
+        const liquidMass = m3State.m2 - m3State.m1;
+        const density = liquidMass / 25;
+
+        measurements.method3.push({
+          liquid, density,
+          m1: m3State.m1, m2: m3State.m2,
+          ts: Date.now()
+        });
+
+        undoStack.push({ method: 'method3' });
+        saveState();
+
+        showPopup('✅', 'Recorded!', `Density Bottle (${cap(liquid)}): ${density.toFixed(3)} g/mL`);
+        refreshAllRecords();
+        refreshAnalysis();
+        refreshGraph();
+
+        qs('nextToAnalysis').disabled = false;
+        unlockTab('analysis');
+        resetMethod3();
+      });
+
+      qs('resetM3Btn').addEventListener('click', resetMethod3);
+      qs('nextToAnalysis').addEventListener('click', () => goToTab('analysis'));
+
+      qs('analysisLiquidSelect').addEventListener('change', () => { refreshAnalysis(); refreshGraph(); });
+    }
+
+    // ---------------- Drag & Drop ----------------
+    function initDragDrop() {
+      setupDragItem('emptyBeaker', 'balanceZone', () => dropEmptyBeaker());
+      setupDragItem('filledBeaker', 'balanceZone', () => dropFilledBeaker());
+      setupDragItem('cylinder', 'cylinderZone', () => dropCylinder());
+
+      setupDragItem('emptyBottle', 'bottleBalanceZone', () => dropEmptyBottle());
+      setupDragItem('filledBottle', 'bottleBalanceZone', () => dropFilledBottle());
+    }
+
+    function setupDragItem(itemId, zoneId, onDrop) {
+      const item = qs(itemId);
+      const zone = qs(zoneId);
+      if (!item || !zone) return;
+
+      item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', itemId); item.style.opacity = '0.5'; });
+      item.addEventListener('dragend', () => { item.style.opacity = '1'; });
+
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('active'); });
+      zone.addEventListener('dragleave', () => { zone.classList.remove('active'); });
+
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('active');
+        const draggedId = e.dataTransfer.getData('text/plain');
+        if (draggedId === itemId) onDrop();
+      });
+    }
+
+    // ---------------- Tap-to-drop (Touch fix) ----------------
+    let selectedItemId = null;
+
+    function initTapToDrop() {
+      const isTouch = matchMedia('(pointer: coarse)').matches;
+      if (!isTouch) return;
+
+      qs('tapHint')?.classList.remove('hidden');
+      setTimeout(() => qs('tapHint')?.classList.add('hidden'), 5500);
+
+      document.querySelectorAll('.draggable').forEach(el => {
+        el.addEventListener('click', () => {
+          if (el.classList.contains('pointer-events-none')) return;
+          selectedItemId = el.id;
+          toast(`Selected: ${el.querySelector('span')?.textContent || el.id}. Now tap a target zone.`, 'info');
+          document.querySelectorAll('.draggable').forEach(x => x.classList.remove('ring-4','ring-blue-200'));
+          el.classList.add('ring-4','ring-blue-200');
+        });
+      });
+
+      const map = {
+        balanceZone: { emptyBeaker: dropEmptyBeaker, filledBeaker: dropFilledBeaker },
+        cylinderZone: { cylinder: dropCylinder },
+        bottleBalanceZone: { emptyBottle: dropEmptyBottle, filledBottle: dropFilledBottle }
+      };
+
+      Object.keys(map).forEach(zoneId => {
+        const zone = qs(zoneId);
+        if (!zone) return;
+        zone.addEventListener('click', () => {
+          if (!selectedItemId) return toast('Tap an item first.', 'warn');
+          const fn = map[zoneId][selectedItemId];
+          if (!fn) return toast('That item cannot go here.', 'warn');
+          fn();
+          document.querySelectorAll('.draggable').forEach(x => x.classList.remove('ring-4','ring-blue-200'));
+          selectedItemId = null;
+        });
+      });
+    }
+
+    // ---------------- Drop handlers ----------------
+    function dropEmptyBeaker() {
+      m1State.liquid = qs('liquidSelect').value;
+      updateBeakerLiquidColor(m1State.liquid);
+
+      const mass = 45 + Math.random() * 5;
+      m1State.m1 = mass;
+
+      setBalanceReading('balanceReading', mass);
+      qs('m1Display').textContent = mass.toFixed(2) + ' g';
+
+      qs('emptyBeaker').classList.remove('pulse-hint');
+      qs('filledBeaker').classList.remove('opacity-50', 'pointer-events-none');
+      qs('filledBeaker').classList.add('pulse-hint');
+
+      qs('instruction').innerHTML =
+        '<p class="text-sm text-blue-700">👆 <strong>Step 2:</strong> Drag/tap the filled beaker to measure beaker + liquid mass.</p>';
+      toast('Empty beaker mass measured.', 'ok');
+    }
+
+    function dropFilledBeaker() {
+      if (m1State.m1 == null) { showPopup('⚠️','Wrong order','Please measure the empty beaker first.'); return; }
+
+      m1State.liquid = qs('liquidSelect').value;
+      updateBeakerLiquidColor(m1State.liquid);
+      updateCylinderLiquidColor(m1State.liquid);
+
+      const mass = m1State.m1 + (50 * standardDensities[m1State.liquid]) + (Math.random() - 0.5) * 2;
+      m1State.m2 = mass;
+
+      setBalanceReading('balanceReading', mass);
+      qs('m2Display').textContent = mass.toFixed(2) + ' g';
+
+      qs('filledBeaker').classList.remove('pulse-hint');
+      qs('cylinder').classList.remove('opacity-50', 'pointer-events-none');
+      qs('cylinder').classList.add('pulse-hint');
+
+      qs('instruction').innerHTML =
+        '<p class="text-sm text-blue-700">👆 <strong>Step 3:</strong> Drag/tap the measuring cylinder to read volume.</p>';
+      toast('Filled beaker mass measured.', 'ok');
+    }
+
+    function dropCylinder() {
+      if (m1State.m2 == null) { showPopup('⚠️','Wrong order','Please measure the filled beaker first.'); return; }
+
+      const volume = 50 + (Math.random() - 0.5) * 2;
+      m1State.volume = volume;
+
+      qs('volumeReading').textContent = volume.toFixed(1) + ' mL';
+      qs('volDisplay').textContent = volume.toFixed(1) + ' mL';
+      qs('cylinder').classList.remove('pulse-hint');
+
+      const liquidMass = m1State.m2 - m1State.m1;
+      const density = liquidMass / volume;
+      qs('densityResult').textContent = density.toFixed(3) + ' g/mL';
+
+      qs('recordBtn').disabled = false;
+
+      qs('instruction').innerHTML =
+        '<p class="text-sm text-green-700">✅ <strong>Complete!</strong> Click <strong>Record Result</strong> to save.</p>';
+
+      showPopup('🧮', 'Density = Mass ÷ Volume',
+        `Density = ${liquidMass.toFixed(2)} g ÷ ${volume.toFixed(1)} mL = ${density.toFixed(3)} g/mL`
+      );
+      toast('Volume measured. Ready to record.', 'ok');
+    }
+
+    function dropEmptyBottle() {
+      m3State.liquid = qs('bottleLiquidSelect').value;
+      updateBottleLiquidColor(m3State.liquid);
+
+      const mass = 15 + Math.random() * 2;
+      m3State.m1 = mass;
+
+      setBalanceReading('bottleBalanceReading', mass);
+      qs('bottleM1').textContent = mass.toFixed(2) + ' g';
+
+      qs('emptyBottle').classList.remove('pulse-hint');
+      qs('filledBottle').classList.remove('opacity-50', 'pointer-events-none');
+      qs('filledBottle').classList.add('pulse-hint');
+
+      qs('bottleInstruction').innerHTML =
+        '<p class="text-sm text-blue-700">👆 <strong>Step 2:</strong> Drag/tap the filled bottle to measure.</p>';
+      toast('Empty bottle mass measured.', 'ok');
+    }
+
+    function dropFilledBottle() {
+      if (m3State.m1 == null) { showPopup('⚠️','Wrong order','Please measure the empty bottle first.'); return; }
+
+      m3State.liquid = qs('bottleLiquidSelect').value;
+      updateBottleLiquidColor(m3State.liquid);
+
+      const mass = m3State.m1 + (25 * standardDensities[m3State.liquid]) + (Math.random() - 0.5) * 0.5;
+      m3State.m2 = mass;
+
+      setBalanceReading('bottleBalanceReading', mass);
+      qs('bottleM2').textContent = mass.toFixed(2) + ' g';
+      qs('filledBottle').classList.remove('pulse-hint');
+
+      const density = (m3State.m2 - m3State.m1) / 25;
+      qs('bottleDensity').textContent = density.toFixed(3) + ' g/mL';
+
+      qs('bottleRecordBtn').disabled = false;
+
+      qs('bottleInstruction').innerHTML =
+        '<p class="text-sm text-green-700">✅ <strong>Complete!</strong> Click <strong>Record Result</strong> to save.</p>';
+
+      showPopup('💡','Density Bottle','Density bottles give more accurate results due to fixed volume.');
+      toast('Bottle measured. Ready to record.', 'ok');
+    }
+
+    // balance auto reset
+    let _balanceTimer;
+    function setBalanceReading(elId, mass) {
+      const el = qs(elId);
+      el.textContent = mass.toFixed(2) + ' g';
+      clearTimeout(_balanceTimer);
+      _balanceTimer = setTimeout(() => { el.textContent = '0.00 g'; }, 1100);
+    }
+
+    // ---------------- Resets ----------------
+    function resetMethod1() {
+      m1State.m1 = null; m1State.m2 = null; m1State.volume = null;
+
+      qs('balanceReading').textContent = '0.00 g';
+      qs('volumeReading').textContent = '0.0 mL';
+      qs('m1Display').textContent = '-- g';
+      qs('m2Display').textContent = '-- g';
+      qs('volDisplay').textContent = '-- mL';
+      qs('densityResult').textContent = '-- g/mL';
+      qs('recordBtn').disabled = true;
+
+      qs('emptyBeaker').classList.add('pulse-hint');
+      qs('filledBeaker').classList.add('opacity-50', 'pointer-events-none');
+      qs('cylinder').classList.add('opacity-50', 'pointer-events-none');
+      qs('filledBeaker').classList.remove('pulse-hint');
+      qs('cylinder').classList.remove('pulse-hint');
+
+      qs('instruction').innerHTML =
+        '<p class="text-sm text-blue-700">👆 <strong>Step 1:</strong> Drag/tap the empty beaker to the balance to measure its mass.</p>';
+    }
+
+    function resetMethod3() {
+      m3State.m1 = null; m3State.m2 = null;
+
+      qs('bottleBalanceReading').textContent = '0.00 g';
+      qs('bottleM1').textContent = '-- g';
+      qs('bottleM2').textContent = '-- g';
+      qs('bottleDensity').textContent = '-- g/mL';
+      qs('bottleRecordBtn').disabled = true;
+
+      qs('emptyBottle').classList.add('pulse-hint');
+      qs('filledBottle').classList.add('opacity-50', 'pointer-events-none');
+      qs('filledBottle').classList.remove('pulse-hint');
+
+      qs('bottleInstruction').innerHTML =
+        '<p class="text-sm text-gray-700">👆 <strong>Step 1:</strong> Drag/tap empty density bottle to balance.</p>';
+    }
+
+    // ---------------- Liquid visuals ----------------
+    function updateBeakerLiquidColor(liquid) { qs('beakerLiquid').setAttribute('fill', liquidColors[liquid]); }
+    function updateCylinderLiquidColor(liquid) { qs('cylinderLiquid').setAttribute('fill', liquidColors[liquid]); }
+    function updateBottleLiquidColor(liquid) { qs('bottleLiquid').setAttribute('fill', liquidColors[liquid]); }
+
+    // ---------------- Hydrometer ----------------
+    function currentHydro() {
+      const liquids = ['water','oil','paraffin','alcohol'];
+      const liquid = liquids[Number(qs('hydroSlider').value)];
+      const reading = parseFloat(qs('hydroReading').textContent);
+      return { liquid, reading };
+    }
+
+    function updateHydrometer() {
+      const liquids = ['water','oil','paraffin','alcohol'];
+      const liquid = liquids[Number(qs('hydroSlider').value)];
+      const density = standardDensities[liquid];
+
+      qs('hydroLiquid').className = `absolute bottom-0 w-full h-48 transition-all duration-300 ${liquidClasses[liquid]}`;
+
+      const position = 20 + (1 - density) * 100;
+      qs('hydrometer').style.bottom = `${Math.max(20, Math.min(80, position))}px`;
+
+      const reading = density + (Math.random() - 0.5) * 0.02;
+      qs('hydroReading').textContent = reading.toFixed(3);
+      qs('hydroLiquidName').textContent = cap(liquid);
+    }
+
+    // ---------------- Recorded Results ----------------
+    function refreshAllRecords() {
+      renderRecords('method1');
+      renderRecords('method2');
+      renderRecords('method3');
+    }
+
+    function renderRecords(method) {
+      const targetId = method === 'method1' ? 'method1Records' : method === 'method2' ? 'method2Records' : 'method3Records';
+      const el = qs(targetId);
+      const data = measurements[method];
+
+      if (!data || data.length === 0) {
+        el.innerHTML = `<div class="text-gray-500">No recorded results yet.</div>`;
+        return;
+      }
+
+      el.innerHTML = data.slice().reverse().map((r, idx) => {
+        const when = new Date(r.ts).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+        const extra =
+          method === 'method1'
+            ? `<div class="text-xs text-gray-500 mt-1">m1 ${r.m1.toFixed(2)} g • m2 ${r.m2.toFixed(2)} g • V ${r.volume.toFixed(1)} mL</div>`
+            : method === 'method3'
+              ? `<div class="text-xs text-gray-500 mt-1">m1 ${r.m1.toFixed(2)} g • m2 ${r.m2.toFixed(2)} g • V 25.00 mL</div>`
+              : '';
+
+        return `
+          <div class="p-2 bg-white rounded-lg border flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs text-gray-500">${cap(r.liquid)} • ${when}</div>
+              <div class="mono-font font-bold text-gray-800">${r.density.toFixed(3)} g/mL</div>
+              ${extra}
+            </div>
+            <span class="shrink-0 px-2 py-1 text-xs rounded-full bg-blue-50 text-blue-700 border border-blue-100">#${idx+1}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearRecords(method) {
+      measurements[method] = [];
+      saveState();
+      refreshAllRecords();
+      refreshAnalysis();
+      refreshGraph();
+
+      if (method === 'method1' && measurements.method1.length === 0) qs('nextToHydro').disabled = true;
+      if (method === 'method2' && measurements.method2.length === 0) qs('nextToBottle').disabled = true;
+      if (method === 'method3' && measurements.method3.length === 0) qs('nextToAnalysis').disabled = true;
+
+      toast('Records cleared.', 'ok');
+    }
+    window.clearRecords = clearRecords;
+
+    // ---------------- Analysis ----------------
+    function statsFor(method, liquid) {
+      const vals = measurements[method].filter(r => r.liquid === liquid).map(r => r.density);
+      if (vals.length === 0) return { n:0, mean:null, min:null, max:null };
+      const mean = vals.reduce((a,b)=>a+b,0) / vals.length;
+      return { n: vals.length, mean, min: Math.min(...vals), max: Math.max(...vals) };
+    }
+
+    function setStatsRow(meanId, errId, st, std) {
+      if (!st.n) { qs(meanId).textContent = '--'; qs(errId).textContent = '--'; return; }
+      const err = Math.abs((st.mean - std) / std * 100);
+      qs(meanId).textContent = st.mean.toFixed(3);
+      qs(errId).textContent = err.toFixed(1) + '%';
+    }
+
+    function refreshAnalysis() {
+      const liquid = qs('analysisLiquidSelect').value;
+      const std = standardDensities[liquid];
+
+      const mv = statsFor('method1', liquid);
+      const hy = statsFor('method2', liquid);
+      const db = statsFor('method3', liquid);
+
+      qs('a_std_1').textContent = std.toFixed(3);
+      qs('a_std_2').textContent = std.toFixed(3);
+      qs('a_std_3').textContent = std.toFixed(3);
+
+      setStatsRow('a_mv_mean','a_mv_err', mv, std);
+      setStatsRow('a_hy_mean','a_hy_err', hy, std);
+      setStatsRow('a_db_mean','a_db_err', db, std);
+
+      computeConsistency(liquid);
+    }
+    window.refreshAnalysis = refreshAnalysis;
+
+    function computeConsistency(liquid) {
+      const mv = statsFor('method1', liquid);
+      const hy = statsFor('method2', liquid);
+      const db = statsFor('method3', liquid);
+
+      const outName = qs('mostConsistent');
+      const outReason = qs('consistentReason');
+
+      const candidates = [
+        { name:'Mass–Volume', s: mv },
+        { name:'Hydrometer', s: hy },
+        { name:'Density Bottle', s: db }
+      ].filter(x => x.s.n >= 2);
+
+      if (candidates.length === 0) {
+        outName.textContent = '--';
+        outReason.textContent = 'Record at least 2 results per method (same liquid).';
+        return;
+      }
+
+      const spreads = candidates.map(x => ({ name: x.name, spread: x.s.max - x.s.min, n: x.s.n })).sort((a,b)=>a.spread-b.spread);
+      outName.textContent = spreads[0].name;
+      outReason.textContent = `Lowest spread (max−min) = ${spreads[0].spread.toFixed(4)} g/mL across ${spreads[0].n} record(s).`;
+    }
+
+    // ---------------- Graph (SVG) ----------------
+    function refreshGraph() {
+      const svg = qs('densityChart');
+      const liquid = qs('analysisLiquidSelect').value;
+      const std = standardDensities[liquid];
+
+      const mv = statsFor('method1', liquid).mean;
+      const hy = statsFor('method2', liquid).mean;
+      const db = statsFor('method3', liquid).mean;
+
+      const bars = [
+        { name: 'Mass–Volume', v: mv },
+        { name: 'Hydrometer', v: hy },
+        { name: 'Density Bottle', v: db }
+      ];
+
+      const vals = [std, ...bars.map(b => b.v).filter(v => v != null)];
+      const vMin = Math.max(0.6, Math.min(...vals) - 0.05);
+      const vMax = Math.min(1.2, Math.max(...vals) + 0.05);
+
+      const W=520, H=280, padL=60, padR=20, padT=20, padB=55;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const y = (v) => padT + (vMax - v) * (plotH / (vMax - vMin));
+      const xCenter = (i) => padL + (plotW * (i + 0.5) / bars.length);
+      const barW = Math.min(90, plotW / bars.length * 0.45);
+
+      let s = '';
+      s += `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />`;
+      s += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="#9ca3af" />`;
+      s += `<line x1="${padL}" y1="${padT+plotH}" x2="${padL+plotW}" y2="${padT+plotH}" stroke="#9ca3af" />`;
+
+      const ticks = 5;
+      for (let i=0;i<=ticks;i++){
+        const tv = vMin + (vMax - vMin) * (i/ticks);
+        const ty = y(tv);
+        s += `<line x1="${padL-4}" y1="${ty}" x2="${padL}" y2="${ty}" stroke="#9ca3af" />`;
+        s += `<text x="${padL-8}" y="${ty+4}" text-anchor="end" font-size="11" fill="#6b7280" font-family="Outfit, sans-serif">${tv.toFixed(2)}</text>`;
+        s += `<line x1="${padL}" y1="${ty}" x2="${padL+plotW}" y2="${ty}" stroke="#eef2f7" />`;
+      }
+
+      const yStd = y(std);
+      s += `<line x1="${padL}" y1="${yStd}" x2="${padL+plotW}" y2="${yStd}" stroke="#9ca3af" stroke-dasharray="6,4" />`;
+      s += `<text x="${padL+plotW}" y="${yStd-6}" text-anchor="end" font-size="11" fill="#6b7280" font-family="Outfit, sans-serif">Std ${std.toFixed(3)}</text>`;
+      s += `<text x="${padL}" y="16" font-size="12" fill="#111827" font-family="Outfit, sans-serif">Liquid: ${cap(liquid)} (g/mL)</text>`;
+
+      bars.forEach((b, i) => {
+        const cx = xCenter(i);
+        const bx = cx - barW/2;
+        const baseY = padT + plotH;
+
+        if (b.v == null) {
+          s += `<rect x="${bx}" y="${baseY-6}" width="${barW}" height="6" fill="#e5e7eb" />`;
+          s += `<text x="${cx}" y="${baseY-12}" text-anchor="middle" font-size="11" fill="#9ca3af" font-family="Outfit, sans-serif">no data</text>`;
+        } else {
+          const by = y(b.v);
+          const bh = baseY - by;
+          s += `<rect x="${bx}" y="${by}" width="${barW}" height="${bh}" rx="10" fill="#007BFE" opacity="0.9" />`;
+          s += `<text x="${cx}" y="${by-6}" text-anchor="middle" font-size="11" fill="#111827" font-family="Outfit, sans-serif">${b.v.toFixed(3)}</text>`;
+        }
+
+        const label = (b.name === 'Mass–Volume') ? 'Mass–Vol' : (b.name === 'Density Bottle' ? 'Bottle' : 'Hydro');
+        s += `<text x="${cx}" y="${padT+plotH+28}" text-anchor="middle" font-size="12" fill="#374151" font-family="Outfit, sans-serif">${label}</text>`;
+      });
+
+      s += `<text x="18" y="${padT+plotH/2}" transform="rotate(-90 18 ${padT+plotH/2})" text-anchor="middle"
+              font-size="12" fill="#374151" font-family="Outfit, sans-serif">Density (g/mL)</text>`;
+
+      svg.innerHTML = s;
+    }
+    window.refreshGraph = refreshGraph;
+
+    function exportSummaryPopup(){
+      const liquid = qs('analysisLiquidSelect').value;
+      const mv = statsFor('method1', liquid);
+      const hy = statsFor('method2', liquid);
+      const db = statsFor('method3', liquid);
+      const std = standardDensities[liquid];
+
+      const fmt = (st)=> st.n ? `${st.mean.toFixed(3)} (n=${st.n})` : '--';
+      showPopup('📌','Analysis Summary',
+        `Liquid: ${cap(liquid)}\nStandard: ${std.toFixed(3)} g/mL\nMass–Volume mean: ${fmt(mv)}\nHydrometer mean: ${fmt(hy)}\nDensity Bottle mean: ${fmt(db)}`
+      );
+    }
+    window.exportSummaryPopup = exportSummaryPopup;
+
+    // ---------------- Quiz ----------------
+    function checkQuiz() {
+      const ans1 = document.querySelector('input[name="q1"]:checked')?.value;
+      const ans2 = document.querySelector('input[name="q2"]:checked')?.value;
+      const ans3 = document.querySelector('input[name="q3"]:checked')?.value;
+
+      const correct = { q1: 'c', q2: 'a', q3: 'b' };
+      let score = 0;
+      if (ans1 === correct.q1) score++;
+      if (ans2 === correct.q2) score++;
+      if (ans3 === correct.q3) score++;
+
+      const fb = qs('quizFeedback');
+      fb.classList.remove('hidden');
+      fb.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-lg font-bold text-gray-800">Score: ${score}/3</div>
+            <div class="text-sm text-gray-600 mt-1">${score === 3 ? 'Excellent!' : 'Review and try again.'}</div>
+          </div>
+          <div class="text-3xl">${score === 3 ? '🎉' : '📝'}</div>
+        </div>
+        <div class="mt-3 space-y-2 text-sm text-gray-700">
+          <div><strong>Q1:</strong> Density bottle is usually most consistent because fixed volume reduces volume-measurement variation.</div>
+          <div><strong>Q2:</strong> Hydrometer works by buoyancy; floating level depends on density.</div>
+          <div><strong>Q3:</strong> Repeating measurements reduces random error effects and supports a reliable mean.</div>
+        </div>
+      `;
+      fb.className = `bg-white rounded-xl p-4 border ${score === 3 ? 'border-green-200' : 'border-yellow-200'}`;
+    }
+    window.checkQuiz = checkQuiz;
+
+    // ---------------- Popups ----------------
+    function showPopup(icon, title, text) {
+      qs('popupIcon').textContent = icon;
+      qs('popupTitle').textContent = title;
+      qs('popupText').textContent = text;
+      qs('popup').classList.remove('hidden');
+    }
+    function closePopup() { qs('popup').classList.add('hidden'); }
+    window.showPopup = showPopup;
+    window.closePopup = closePopup;
+  </script>
+</body>
+</html>

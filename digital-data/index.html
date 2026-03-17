@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Granular Density Data Logger</title>
+
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <script src="/_sdk/data_sdk.js"></script>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --ink: #130f26;      /* primary text */
+        --brand: #007bfe;    /* buttons/accents */
+        --card: #f0f5fd;     /* card background */
+        --border: #d9e6fb;   /* soft border */
+        --muted: #5f6b86;    /* secondary text */
+      }
+
+      * { font-family: "Space Grotesk", sans-serif; }
+      .mono { font-family: "JetBrains Mono", monospace; }
+
+      body { box-sizing: border-box; background: #ffffff; color: var(--ink); }
+
+      .page-bg { background: #ffffff; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: 0 6px 18px rgba(19, 15, 38, 0.06);
+      }
+
+      .muted { color: var(--muted); }
+      .title { color: var(--ink); }
+
+      .input-field {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        color: var(--ink);
+        transition: all 0.15s ease;
+      }
+      .input-field::placeholder { color: rgba(95, 107, 134, 0.75); }
+      .input-field:focus {
+        outline: none;
+        border-color: rgba(0, 123, 254, 0.8);
+        box-shadow: 0 0 0 3px rgba(0, 123, 254, 0.18);
+      }
+
+      .btn-primary {
+        background: var(--brand);
+        color: #fff;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+      }
+      .btn-primary:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 18px rgba(0, 123, 254, 0.22);
+      }
+      .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+      .btn-secondary {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        color: var(--ink);
+        transition: background 0.12s ease, transform 0.12s ease;
+      }
+      .btn-secondary:hover { background: rgba(240, 245, 253, 0.7); transform: translateY(-1px); }
+
+      .tab-active {
+        background: rgba(0, 123, 254, 0.10);
+        border: 1px solid rgba(0, 123, 254, 0.25);
+      }
+      .tab-btn { border: 1px solid transparent; }
+      .tab-btn:hover { background: rgba(240, 245, 253, 0.7); }
+
+      .bar-loose { background: rgba(0, 123, 254, 0.85); }
+      .bar-compacted { background: rgba(19, 15, 38, 0.85); }
+
+      .radio-btn {
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        background: transparent;
+      }
+      .radio-btn:checked {
+        background: var(--brand);
+        box-shadow: inset 0 0 0 3px #ffffff;
+      }
+      .choice-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.7);
+      }
+      .choice-label:hover {
+        background: rgba(240, 245, 253, 0.9);
+        border-color: rgba(0, 123, 254, 0.35);
+      }
+      .choice-label.selected {
+        background: rgba(0, 123, 254, 0.10);
+        border-color: rgba(0, 123, 254, 0.55);
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-in { animation: fadeIn 0.25s ease forwards; }
+
+      .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+      .scrollbar-thin::-webkit-scrollbar-track { background: rgba(19, 15, 38, 0.05); }
+      .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(0, 123, 254, 0.35); border-radius: 999px; }
+    </style>
+  </head>
+
+  <body class="h-full page-bg overflow-auto">
+    <!-- Start Modal -->
+    <div id="start-modal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 backdrop-blur-sm">
+      <div class="card rounded-2xl p-8 md:p-10 max-w-md mx-4 animate-in">
+        <div class="text-center mb-6">
+          <div class="text-5xl mb-4">🔬</div>
+          <h2 class="text-2xl md:text-3xl font-bold title mb-2">Granular Density Lab</h2>
+          <p class="muted text-sm">Activity 10.3: Digital Data-Logging</p>
+        </div>
+
+        <div class="space-y-3 mb-6">
+          <div class="flex gap-3 p-3 rounded-lg bg-white/70 border border-[var(--border)]">
+            <span class="text-xl shrink-0">📊</span>
+            <div>
+              <p class="text-sm font-semibold" style="color: var(--ink);">Measure & Record</p>
+              <p class="text-xs muted mt-1">Enter mass and volume data for granular materials</p>
+            </div>
+          </div>
+          <div class="flex gap-3 p-3 rounded-lg bg-white/70 border border-[var(--border)]">
+            <span class="text-xl shrink-0">📈</span>
+            <div>
+              <p class="text-sm font-semibold" style="color: var(--ink);">Analyze & Compare</p>
+              <p class="text-xs muted mt-1">Compare density in loose and compacted states</p>
+            </div>
+          </div>
+          <div class="flex gap-3 p-3 rounded-lg bg-white/70 border border-[var(--border)]">
+            <span class="text-xl shrink-0">✏️</span>
+            <div>
+              <p class="text-sm font-semibold" style="color: var(--ink);">Test Your Knowledge</p>
+              <p class="text-xs muted mt-1">Practice with multiple-choice exercises</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-6 p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+          <p class="text-xs leading-relaxed" style="color: var(--ink);">
+            <strong style="color: var(--ink);">Objective:</strong>
+            Investigate how packing arrangement affects measured density through systematic data collection and analysis.
+          </p>
+        </div>
+
+        <button onclick="startActivity()" class="btn-primary w-full px-6 py-3 rounded-lg font-semibold text-sm">
+          🚀 Start Activity
+        </button>
+        <p class="text-xs muted text-center mt-4">Refresh the page to view this overview again</p>
+      </div>
+    </div>
+
+    <div id="app" class="min-h-full w-full p-4 md:p-6">
+      <!-- Header -->
+      <header class="text-center mb-6 animate-in">
+        <h1 id="main-title" class="text-2xl md:text-3xl font-bold title mb-2">
+          Activity 10.3: Digital Data-Logging
+        </h1>
+        <p class="muted text-sm md:text-base">Investigating Density of Granular Materials</p>
+      </header>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap justify-center gap-2 mb-6">
+        <button onclick="showTab('instructions')" id="tab-instructions"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all tab-active">
+          📋 Instructions
+        </button>
+        <button onclick="showTab('dataEntry')" id="tab-dataEntry"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+          📊 Data Entry
+        </button>
+        <button onclick="showTab('analysis')" id="tab-analysis"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+          📈 Analysis
+        </button>
+        <button onclick="showTab('exercise')" id="tab-exercise"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+          ✏️ Exercise
+        </button>
+      </nav>
+
+      <!-- Instructions Tab -->
+      <section id="section-instructions" class="tab-section">
+        <div class="card rounded-2xl p-5 md:p-6 mb-4 animate-in">
+          <h2 id="instructions-heading" class="text-xl font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-2xl">🎯</span> Task Instructions
+          </h2>
+          <ol class="space-y-3 text-sm md:text-base" style="color: var(--ink);">
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style="background: rgba(0,123,254,0.12); color: var(--brand);">1</span>
+              Record mass and volume readings for granular materials in both loose and compacted states.
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style="background: rgba(0,123,254,0.12); color: var(--brand);">2</span>
+              Repeat measurements three times for each condition.
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style="background: rgba(0,123,254,0.12); color: var(--brand);">3</span>
+              Compute density for each trial and calculate mean density values.
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style="background: rgba(0,123,254,0.12); color: var(--brand);">4</span>
+              Enter data into the digital table and generate bar graphs.
+            </li>
+            <li class="flex gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                style="background: rgba(0,123,254,0.12); color: var(--brand);">5</span>
+              Identify anomalies and suggest reasons for them.
+            </li>
+          </ol>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4 mb-4">
+          <div class="card rounded-2xl p-5 animate-in" style="animation-delay: 0.08s">
+            <h3 class="text-lg font-bold mb-3 flex items-center gap-2" style="color: var(--ink);">
+              <span class="text-xl">💡</span> Guiding Prompts
+            </h3>
+            <ul class="space-y-2 text-sm" style="color: var(--ink);">
+              <li class="flex gap-2"><span style="color: var(--brand);">•</span>Why do repeated trials improve reliability?</li>
+              <li class="flex gap-2"><span style="color: var(--brand);">•</span>Which packing condition shows greater variation in density?</li>
+              <li class="flex gap-2"><span style="color: var(--brand);">•</span>How do experimental errors influence results?</li>
+            </ul>
+          </div>
+
+          <div class="card rounded-2xl p-5 animate-in" style="animation-delay: 0.16s">
+            <h3 class="text-lg font-bold mb-3 flex items-center gap-2" style="color: var(--ink);">
+              <span class="text-xl">📘</span> Example Calculation
+            </h3>
+            <div class="text-sm space-y-2" style="color: var(--ink);">
+              <p><strong>Dry Sand:</strong> Mass = 200 g</p>
+              <p class="mono bg-white/70 p-2 rounded border border-[var(--border)]">
+                Loose: 200 ÷ 160 = <span style="color: var(--brand); font-weight: 600;">1.25 g/cm³</span>
+              </p>
+              <p class="mono bg-white/70 p-2 rounded border border-[var(--border)]">
+                Compacted: 200 ÷ 125 = <span style="color: var(--ink); font-weight: 700;">1.60 g/cm³</span>
+              </p>
+              <p class="text-xs muted mt-2">
+                Density increases when compacted because air spaces between grains are reduced.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-5 animate-in" style="animation-delay: 0.24s">
+          <h3 class="text-lg font-bold mb-3 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-xl">📝</span> Summary
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--ink);">
+            Granular materials do not have a fixed density because air spaces between particles affect the volume they occupy.
+            When granules are <span style="color: var(--brand); font-weight: 600;">loosely packed</span>, more air is trapped,
+            increasing volume and reducing density. <span style="color: var(--ink); font-weight: 700;">Compaction</span> reduces
+            air spaces, decreasing volume and increasing density.
+          </p>
+
+          <div class="mt-4 p-3 rounded-lg border border-[var(--border)] bg-white/70">
+            <p class="text-sm font-semibold" style="color: var(--ink);">🤔 Reflective Question:</p>
+            <p class="text-sm mt-1 muted">
+              Where in daily life or industry is the density of granular materials important, and why does packing matter?
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Data Entry Tab -->
+      <section id="section-dataEntry" class="tab-section hidden">
+        <div class="card rounded-2xl p-5 md:p-6 mb-4 animate-in">
+          <h2 class="text-xl font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-2xl">📊</span> Enter Measurement Data
+          </h2>
+
+          <div class="mb-4 p-3 rounded-lg border border-[var(--border)] bg-white/70">
+            <p class="text-xs muted">
+              <strong style="color: var(--ink);">📌 Quick Tip:</strong>
+              Record all three trials for each material to get accurate mean density values and improve reliability.
+            </p>
+          </div>
+
+          <form id="data-form" class="space-y-4">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm muted mb-1">Material Name</label>
+                <input type="text" id="material" placeholder="e.g., Sand, Rice"
+                  class="input-field w-full px-3 py-2 rounded-lg outline-none text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-sm muted mb-1">Trial Number</label>
+                <select id="trial" class="input-field w-full px-3 py-2 rounded-lg outline-none text-sm">
+                  <option value="1">Trial 1</option>
+                  <option value="2">Trial 2</option>
+                  <option value="3">Trial 3</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-sm muted mb-1">Mass (g)</label>
+                <input type="number" id="mass" step="0.1" min="0" placeholder="200"
+                  class="input-field w-full px-3 py-2 rounded-lg outline-none text-sm mono" />
+              </div>
+
+              <div>
+                <label class="block text-sm muted mb-1">Loose Volume (cm³)</label>
+                <input type="number" id="looseVolume" step="0.1" min="0" placeholder="160"
+                  class="input-field w-full px-3 py-2 rounded-lg outline-none text-sm mono" />
+              </div>
+
+              <div>
+                <label class="block text-sm muted mb-1">Compacted Volume (cm³)</label>
+                <input type="number" id="compactedVolume" step="0.1" min="0" placeholder="125"
+                  class="input-field w-full px-3 py-2 rounded-lg outline-none text-sm mono" />
+              </div>
+            </div>
+
+            <div class="flex gap-3">
+              <button type="submit" id="submit-btn" class="btn-primary px-6 py-2 rounded-lg font-semibold text-sm">
+                ➕ Add Record
+              </button>
+              <button type="button" onclick="clearForm()" class="btn-secondary px-4 py-2 rounded-lg font-semibold text-sm">
+                🗑️ Clear
+              </button>
+            </div>
+          </form>
+
+          <div id="form-message" class="mt-3 text-sm hidden"></div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="card rounded-2xl p-5 md:p-6 animate-in" style="animation-delay: 0.08s">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold flex items-center gap-2" style="color: var(--ink);">
+              <span class="text-xl">📋</span> Recorded Data
+            </h3>
+            <span id="record-count" class="text-xs muted bg-white/70 px-2 py-1 rounded border border-[var(--border)]">
+              0 records
+            </span>
+          </div>
+
+          <div id="data-completeness" class="mb-3 hidden">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+              <div id="completeness-summary"></div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b" style="border-color: rgba(19,15,38,0.08);">
+                  <th class="text-left py-2 px-2 muted font-semibold">Material</th>
+                  <th class="text-center py-2 px-2 muted font-semibold">Trial</th>
+                  <th class="text-right py-2 px-2 muted font-semibold">Mass (g)</th>
+                  <th class="text-right py-2 px-2 font-semibold" style="color: var(--brand);">Loose Vol.</th>
+                  <th class="text-right py-2 px-2 font-semibold" style="color: var(--brand);">Loose ρ</th>
+                  <th class="text-right py-2 px-2 font-semibold" style="color: var(--ink);">Compact Vol.</th>
+                  <th class="text-right py-2 px-2 font-semibold" style="color: var(--ink);">Compact ρ</th>
+                  <th class="text-center py-2 px-2 muted font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody id="data-table-body" class="divide-y" style="--tw-divide-opacity: 0.08;">
+                <tr id="empty-row">
+                  <td colspan="8" class="text-center py-8 muted">
+                    No data recorded yet. Add your first measurement above.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Statistics Summary -->
+          <div id="stats-summary" class="mt-4 pt-4 hidden" style="border-top: 1px solid rgba(19,15,38,0.08);">
+            <h4 class="text-sm font-bold muted mb-3">📊 Statistical Summary</h4>
+            <div id="stats-content" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analysis Tab -->
+      <section id="section-analysis" class="tab-section hidden">
+        <div class="card rounded-2xl p-5 md:p-6 mb-4 animate-in">
+          <h2 id="chart-title" class="text-xl font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-2xl">📈</span> Density Comparison Chart
+          </h2>
+
+          <div id="chart-container" class="min-h-[300px]">
+            <div id="chart-placeholder" class="flex items-center justify-center h-[300px] muted">
+              <div class="text-center">
+                <p class="text-4xl mb-2">📊</p>
+                <p>Add data in the "Data Entry" tab to see the chart</p>
+              </div>
+            </div>
+
+            <div id="bar-chart" class="hidden">
+              <div class="flex items-end justify-center gap-8 h-[250px] pt-4">
+                <div id="chart-bars" class="flex items-end gap-4 h-full"></div>
+              </div>
+
+              <div class="flex justify-center gap-6 mt-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 rounded bar-loose"></div>
+                  <span class="text-sm muted">Loose Density</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 rounded bar-compacted"></div>
+                  <span class="text-sm muted">Compacted Density</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Anomaly Detection -->
+        <div class="card rounded-2xl p-5 md:p-6 animate-in" style="animation-delay: 0.08s">
+          <h3 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-xl">⚠️</span> Anomaly Detection
+          </h3>
+
+          <div id="anomaly-content">
+            <p class="muted text-sm">Anomalies will be identified automatically when you have data from multiple trials.</p>
+          </div>
+
+          <div class="mt-4 p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+            <h4 class="text-sm font-bold" style="color: var(--ink);">Common Causes of Anomalies:</h4>
+            <ul class="text-sm muted space-y-1 mt-2">
+              <li>• Inconsistent compaction technique</li>
+              <li>• Moisture content variation</li>
+              <li>• Measurement reading errors</li>
+              <li>• Air pockets trapped during volume measurement</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exercise Tab -->
+      <section id="section-exercise" class="tab-section hidden">
+        <div class="card rounded-2xl p-5 md:p-6 mb-4 animate-in">
+          <h2 class="text-xl font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-2xl">✏️</span> Practice Exercises
+          </h2>
+
+          <div class="space-y-6">
+            <!-- Question 1 -->
+            <div class="p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="font-semibold mb-4" style="color: var(--ink);">
+                1. State two factors that affect the measured density of granular materials.
+              </p>
+
+              <div class="space-y-3">
+                <label class="choice-label" onclick="selectOption(1, 'a')">
+                  <input type="radio" name="q1" value="a" class="radio-btn" />
+                  <span>Air spaces between particles and packing arrangement</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(1, 'b')">
+                  <input type="radio" name="q1" value="b" class="radio-btn" />
+                  <span>Color of the material and its temperature</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(1, 'c')">
+                  <input type="radio" name="q1" value="c" class="radio-btn" />
+                  <span>Shape of the container and type of scale</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(1, 'd')">
+                  <input type="radio" name="q1" value="d" class="radio-btn" />
+                  <span>Time of day and observer height</span>
+                </label>
+              </div>
+
+              <button onclick="checkMCAnswer(1, 'a')" class="mt-4 btn-primary px-4 py-2 rounded text-sm font-semibold">
+                Check Answer
+              </button>
+              <div id="feedback1" class="mt-2 text-sm hidden"></div>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="font-semibold mb-4" style="color: var(--ink);">
+                2. Why do air spaces reduce the density of loose granules?
+              </p>
+
+              <div class="space-y-3">
+                <label class="choice-label" onclick="selectOption(2, 'a')">
+                  <input type="radio" name="q2" value="a" class="radio-btn" />
+                  <span>Air spaces increase the total volume without adding mass</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(2, 'b')">
+                  <input type="radio" name="q2" value="b" class="radio-btn" />
+                  <span>Air spaces make the particles lighter</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(2, 'c')">
+                  <input type="radio" name="q2" value="c" class="radio-btn" />
+                  <span>Air spaces reduce the mass of the material</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(2, 'd')">
+                  <input type="radio" name="q2" value="d" class="radio-btn" />
+                  <span>Air spaces change the chemical composition of the material</span>
+                </label>
+              </div>
+
+              <button onclick="checkMCAnswer(2, 'a')" class="mt-4 btn-primary px-4 py-2 rounded text-sm font-semibold">
+                Check Answer
+              </button>
+              <div id="feedback2" class="mt-2 text-sm hidden"></div>
+            </div>
+
+            <!-- Question 3a -->
+            <div class="p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="font-semibold mb-3" style="color: var(--ink);">
+                3. A sample of rice has a mass of 300 g. Its volume is 400 cm³ when loose and 330 cm³ when compacted.
+              </p>
+
+              <p class="text-sm muted mb-4">a) Calculate the loose density (g/cm³):</p>
+
+              <div class="space-y-3">
+                <label class="choice-label" onclick="selectOption(3, 'a')">
+                  <input type="radio" name="q3" value="a" class="radio-btn" />
+                  <span>0.75 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(3, 'b')">
+                  <input type="radio" name="q3" value="b" class="radio-btn" />
+                  <span>0.91 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(3, 'c')">
+                  <input type="radio" name="q3" value="c" class="radio-btn" />
+                  <span>1.33 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(3, 'd')">
+                  <input type="radio" name="q3" value="d" class="radio-btn" />
+                  <span>0.50 g/cm³</span>
+                </label>
+              </div>
+
+              <button onclick="checkMCAnswer(3, 'a')" class="mt-4 btn-primary px-4 py-2 rounded text-sm font-semibold">
+                Check Answer
+              </button>
+              <div id="feedback3" class="mt-2 text-sm hidden"></div>
+            </div>
+
+            <!-- Question 3b -->
+            <div class="p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="font-semibold mb-3" style="color: var(--ink);">
+                b) Calculate the compacted density (g/cm³):
+              </p>
+
+              <div class="space-y-3">
+                <label class="choice-label" onclick="selectOption(4, 'a')">
+                  <input type="radio" name="q4" value="a" class="radio-btn" />
+                  <span>0.75 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(4, 'b')">
+                  <input type="radio" name="q4" value="b" class="radio-btn" />
+                  <span>0.91 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(4, 'c')">
+                  <input type="radio" name="q4" value="c" class="radio-btn" />
+                  <span>1.10 g/cm³</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(4, 'd')">
+                  <input type="radio" name="q4" value="d" class="radio-btn" />
+                  <span>0.60 g/cm³</span>
+                </label>
+              </div>
+
+              <button onclick="checkMCAnswer(4, 'b')" class="mt-4 btn-primary px-4 py-2 rounded text-sm font-semibold">
+                Check Answer
+              </button>
+              <div id="feedback4" class="mt-2 text-sm hidden"></div>
+            </div>
+
+            <!-- Question 4 -->
+            <div class="p-4 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="font-semibold mb-4" style="color: var(--ink);">
+                4. Which condition gives a more reliable density value for rice?
+              </p>
+
+              <div class="space-y-3">
+                <label class="choice-label" onclick="selectOption(5, 'a')">
+                  <input type="radio" name="q5" value="a" class="radio-btn" />
+                  <span>Loose condition because it uses more volume</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(5, 'b')">
+                  <input type="radio" name="q5" value="b" class="radio-btn" />
+                  <span>Compacted condition because air spaces are minimized and particles are more uniformly arranged</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(5, 'c')">
+                  <input type="radio" name="q5" value="c" class="radio-btn" />
+                  <span>Neither condition is reliable</span>
+                </label>
+                <label class="choice-label" onclick="selectOption(5, 'd')">
+                  <input type="radio" name="q5" value="d" class="radio-btn" />
+                  <span>Both conditions give equally reliable density values</span>
+                </label>
+              </div>
+
+              <button onclick="checkMCAnswer(5, 'b')" class="mt-4 btn-primary px-4 py-2 rounded text-sm font-semibold">
+                Check Answer
+              </button>
+              <div id="feedback5" class="mt-2 text-sm hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Visualization -->
+        <div class="card rounded-2xl p-5 md:p-6 animate-in" style="animation-delay: 0.08s">
+          <h3 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: var(--ink);">
+            <span class="text-xl">🔬</span> Interactive Visualization
+          </h3>
+          <p class="muted text-sm mb-4">See how compaction affects particle arrangement and density:</p>
+
+          <div class="flex flex-col md:flex-row gap-6 items-center justify-center">
+            <div class="text-center">
+              <div id="loose-viz" class="w-32 h-40 rounded-lg relative overflow-hidden border-2"
+                style="background: #ffffff; border-color: rgba(0,123,254,0.35);">
+              </div>
+              <p class="text-sm mt-2 font-semibold" style="color: var(--brand);">Loose Packing</p>
+              <p class="muted text-xs">More air gaps</p>
+            </div>
+
+            <div class="text-3xl muted">→</div>
+
+            <div class="text-center">
+              <div id="compact-viz" class="w-32 h-32 rounded-lg relative overflow-hidden border-2"
+                style="background: #ffffff; border-color: rgba(19,15,38,0.35);">
+              </div>
+              <p class="text-sm mt-2 font-semibold" style="color: var(--ink);">Compacted Packing</p>
+              <p class="muted text-xs">Fewer air gaps</p>
+            </div>
+          </div>
+
+          <button onclick="animateParticles()" class="mt-4 mx-auto block btn-primary px-4 py-2 rounded-lg text-sm font-semibold">
+            🔄 Animate Compaction
+          </button>
+        </div>
+      </section>
+
+      <!-- Loading Indicator -->
+      <div id="loading-overlay" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div class="card p-4 rounded-lg flex items-center gap-3">
+          <div class="w-6 h-6 border-2 border-[var(--brand)] border-t-transparent rounded-full animate-spin"></div>
+          <span style="color: var(--ink); font-weight: 600;">Saving...</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Configuration and state
+      const defaultConfig = {
+        activity_title: "Activity 10.3: Digital Data-Logging",
+        instructions_heading: "Task Instructions",
+        background_color: "#ffffff",
+        surface_color: "#F0F5FD",
+        text_color: "#130F26",
+        primary_action: "#007BFE",
+        secondary_action: "#130F26",
+      };
+
+      let allRecords = [];
+      let isSubmitting = false;
+
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            document.getElementById("main-title").textContent =
+              config.activity_title || defaultConfig.activity_title;
+
+            const ih = document.getElementById("instructions-heading");
+            if (ih && ih.childNodes.length > 1) {
+              ih.childNodes[ih.childNodes.length - 1].textContent =
+                " " + (config.instructions_heading || defaultConfig.instructions_heading);
+            }
+
+            const ct = document.getElementById("chart-title");
+            if (ct && ct.childNodes.length > 1) {
+              ct.childNodes[ct.childNodes.length - 1].textContent =
+                " " + (config.chart_label || "Density Comparison Chart");
+            }
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              { get: () => config.background_color || defaultConfig.background_color, set: (value) => window.elementSdk.setConfig({ background_color: value }) },
+              { get: () => config.surface_color || defaultConfig.surface_color, set: (value) => window.elementSdk.setConfig({ surface_color: value }) },
+              { get: () => config.text_color || defaultConfig.text_color, set: (value) => window.elementSdk.setConfig({ text_color: value }) },
+              { get: () => config.primary_action || defaultConfig.primary_action, set: (value) => window.elementSdk.setConfig({ primary_action: value }) },
+              { get: () => config.secondary_action || defaultConfig.secondary_action, set: (value) => window.elementSdk.setConfig({ secondary_action: value }) },
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined,
+          }),
+          mapToEditPanelValues: (config) =>
+            new Map([
+              ["activity_title", config.activity_title || defaultConfig.activity_title],
+              ["instructions_heading", config.instructions_heading || defaultConfig.instructions_heading],
+              ["chart_label", config.chart_label || "Density Comparison Chart"],
+            ]),
+        });
+      }
+
+      // Initialize Data SDK (when available)
+      const dataHandler = {
+        onDataChanged(data) {
+          allRecords = data;
+          renderDataTable(data);
+          updateStatistics(data);
+          updateChart(data);
+          updateAnomalies(data);
+        },
+      };
+      if (window.dataSdk) window.dataSdk.init(dataHandler);
+
+      // Tabs
+      function showTab(tabName) {
+        document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("tab-active"));
+        document.getElementById(`section-${tabName}`).classList.remove("hidden");
+        document.getElementById(`tab-${tabName}`).classList.add("tab-active");
+      }
+
+      // Form Handling (FIXED: works with or without dataSdk)
+      document.getElementById("data-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isSubmitting) return;
+
+        if (allRecords.length >= 999) {
+          showMessage("Maximum limit of 999 records reached. Please delete some records first.", "error");
+          return;
+        }
+
+        const material = document.getElementById("material").value.trim();
+        const trial = parseInt(document.getElementById("trial").value);
+        const mass = parseFloat(document.getElementById("mass").value);
+        const looseVolume = parseFloat(document.getElementById("looseVolume").value);
+        const compactedVolume = parseFloat(document.getElementById("compactedVolume").value);
+
+        if (!material || !mass || !looseVolume || !compactedVolume) {
+          showMessage("Please fill in all fields", "error");
+          return;
+        }
+        if (looseVolume <= 0 || compactedVolume <= 0) {
+          showMessage("Volumes must be greater than zero", "error");
+          return;
+        }
+
+        const looseDensity = parseFloat((mass / looseVolume).toFixed(4));
+        const compactedDensity = parseFloat((mass / compactedVolume).toFixed(4));
+
+        const id = Date.now().toString();
+        const record = {
+          id,
+          __backendId: id, // makes delete work offline too
+          material,
+          trial,
+          mass,
+          looseVolume,
+          compactedVolume,
+          looseDensity,
+          compactedDensity,
+          createdAt: new Date().toISOString(),
+        };
+
+        isSubmitting = true;
+        document.getElementById("submit-btn").disabled = true;
+        document.getElementById("loading-overlay").classList.remove("hidden");
+
+        try {
+          if (window.dataSdk) {
+            const result = await window.dataSdk.create(record);
+            if (result.isOk) {
+              showMessage("Record added successfully!", "success");
+              clearForm();
+              // dataSdk triggers onDataChanged
+            } else {
+              showMessage("Failed to save record. Please try again.", "error");
+            }
+          } else {
+            // Offline/local mode
+            allRecords = [...allRecords, record];
+            renderDataTable(allRecords);
+            updateStatistics(allRecords);
+            updateChart(allRecords);
+            updateAnomalies(allRecords);
+
+            showMessage("Record added (offline mode).", "success");
+            clearForm();
+          }
+        } finally {
+          isSubmitting = false;
+          document.getElementById("submit-btn").disabled = false;
+          document.getElementById("loading-overlay").classList.add("hidden");
+        }
+      });
+
+      function clearForm() {
+        document.getElementById("material").value = "";
+        document.getElementById("trial").value = "1";
+        document.getElementById("mass").value = "";
+        document.getElementById("looseVolume").value = "";
+        document.getElementById("compactedVolume").value = "";
+      }
+
+      function showMessage(text, type) {
+        const msg = document.getElementById("form-message");
+        msg.textContent = text;
+        msg.className = `mt-3 text-sm ${type === "error" ? "text-rose-600" : "text-emerald-700"}`;
+        msg.classList.remove("hidden");
+        setTimeout(() => msg.classList.add("hidden"), 3000);
+      }
+
+      // Render Data Table
+      function renderDataTable(data) {
+        const tbody = document.getElementById("data-table-body");
+        const emptyRow = document.getElementById("empty-row");
+
+        document.getElementById("record-count").textContent = `${data.length} record${data.length !== 1 ? "s" : ""}`;
+        updateDataCompleteness(data);
+
+        if (data.length === 0) {
+          if (emptyRow) emptyRow.style.display = "";
+          return;
+        }
+        if (emptyRow) emptyRow.style.display = "none";
+
+        const existingRows = new Map();
+        tbody.querySelectorAll("tr[data-id]").forEach((row) => existingRows.set(row.dataset.id, row));
+
+        data.forEach((record) => {
+          if (existingRows.has(record.id)) {
+            const row = existingRows.get(record.id);
+            updateRowContent(row, record);
+            existingRows.delete(record.id);
+          } else {
+            const row = createTableRow(record);
+            tbody.appendChild(row);
+          }
+        });
+
+        existingRows.forEach((row) => row.remove());
+      }
+
+      function createTableRow(record) {
+        const row = document.createElement("tr");
+        row.dataset.id = record.id;
+        row.className = "hover:bg-black/5 transition-colors";
+        updateRowContent(row, record);
+        return row;
+      }
+
+      function updateRowContent(row, record) {
+        row.innerHTML = `
+          <td class="py-2 px-2" style="color: var(--ink);">${escapeHtml(record.material)}</td>
+          <td class="py-2 px-2 text-center muted">${record.trial}</td>
+          <td class="py-2 px-2 text-right mono muted">${record.mass}</td>
+          <td class="py-2 px-2 text-right mono" style="color: var(--brand);">${record.looseVolume}</td>
+          <td class="py-2 px-2 text-right mono font-semibold" style="color: var(--brand);">${record.looseDensity.toFixed(2)}</td>
+          <td class="py-2 px-2 text-right mono" style="color: var(--ink);">${record.compactedVolume}</td>
+          <td class="py-2 px-2 text-right mono font-semibold" style="color: var(--ink);">${record.compactedDensity.toFixed(2)}</td>
+          <td class="py-2 px-2 text-center">
+            <button onclick="deleteRecord('${record.__backendId || record.id}')" class="text-rose-600 hover:text-rose-700 text-xs px-2 py-1 rounded hover:bg-rose-100 transition-all">
+              🗑️
+            </button>
+          </td>
+        `;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      async function deleteRecord(backendId) {
+        const record = allRecords.find((r) => r.__backendId === backendId || r.id === backendId);
+        if (!record) return;
+
+        document.getElementById("loading-overlay").classList.remove("hidden");
+
+        try {
+          if (window.dataSdk) {
+            const result = await window.dataSdk.delete(record);
+            if (!result.isOk) showMessage("Failed to delete record", "error");
+            // dataSdk triggers onDataChanged
+          } else {
+            allRecords = allRecords.filter((r) => r.id !== record.id);
+            renderDataTable(allRecords);
+            updateStatistics(allRecords);
+            updateChart(allRecords);
+            updateAnomalies(allRecords);
+            showMessage("Record deleted (offline mode).", "success");
+          }
+        } finally {
+          document.getElementById("loading-overlay").classList.add("hidden");
+        }
+      }
+
+      // Statistics
+      function updateStatistics(data) {
+        const summary = document.getElementById("stats-summary");
+        const content = document.getElementById("stats-content");
+
+        if (data.length === 0) {
+          summary.classList.add("hidden");
+          return;
+        }
+        summary.classList.remove("hidden");
+
+        const materials = [...new Set(data.map((d) => d.material))];
+        let html = "";
+
+        materials.forEach((material) => {
+          const materialData = data.filter((d) => d.material === material);
+          const avgLoose = (materialData.reduce((s, d) => s + d.looseDensity, 0) / materialData.length).toFixed(3);
+          const avgCompact = (materialData.reduce((s, d) => s + d.compactedDensity, 0) / materialData.length).toFixed(3);
+
+          html += `
+            <div class="p-3 rounded-lg bg-white/70 border border-[var(--border)]">
+              <p class="text-xs muted mb-1">${escapeHtml(material)}</p>
+              <p class="mono text-sm" style="color: var(--brand);">Loose: ${avgLoose} g/cm³</p>
+              <p class="mono text-sm" style="color: var(--ink);">Compact: ${avgCompact} g/cm³</p>
+              <p class="muted text-xs mt-1">${materialData.length} trial(s)</p>
+            </div>
+          `;
+        });
+
+        content.innerHTML = html;
+      }
+
+      // Chart
+      function updateChart(data) {
+        const placeholder = document.getElementById("chart-placeholder");
+        const chart = document.getElementById("bar-chart");
+        const barsContainer = document.getElementById("chart-bars");
+
+        if (data.length === 0) {
+          placeholder.classList.remove("hidden");
+          chart.classList.add("hidden");
+          return;
+        }
+
+        placeholder.classList.add("hidden");
+        chart.classList.remove("hidden");
+
+        const materials = [...new Set(data.map((d) => d.material))];
+        const maxDensity = Math.max(...data.map((d) => Math.max(d.looseDensity, d.compactedDensity)));
+
+        let html = "";
+        materials.forEach((material) => {
+          const materialData = data.filter((d) => d.material === material);
+          const avgLoose = materialData.reduce((s, d) => s + d.looseDensity, 0) / materialData.length;
+          const avgCompact = materialData.reduce((s, d) => s + d.compactedDensity, 0) / materialData.length;
+
+          const looseHeight = (avgLoose / maxDensity) * 180;
+          const compactHeight = (avgCompact / maxDensity) * 180;
+
+          html += `
+            <div class="flex flex-col items-center">
+              <div class="flex items-end gap-1 h-[200px]">
+                <div class="w-8 bar-loose rounded-t transition-all" style="height: ${looseHeight}px" title="Loose: ${avgLoose.toFixed(3)} g/cm³"></div>
+                <div class="w-8 bar-compacted rounded-t transition-all" style="height: ${compactHeight}px" title="Compact: ${avgCompact.toFixed(3)} g/cm³"></div>
+              </div>
+              <p class="text-xs muted mt-2 text-center max-w-[80px] truncate">${escapeHtml(material)}</p>
+            </div>
+          `;
+        });
+
+        barsContainer.innerHTML = html;
+      }
+
+      // Anomaly Detection
+      function updateAnomalies(data) {
+        const content = document.getElementById("anomaly-content");
+
+        if (data.length < 3) {
+          content.innerHTML = '<p class="muted text-sm">Need at least 3 trials to detect anomalies.</p>';
+          return;
+        }
+
+        const materials = [...new Set(data.map((d) => d.material))];
+        let anomalies = [];
+
+        materials.forEach((material) => {
+          const materialData = data.filter((d) => d.material === material);
+          if (materialData.length < 2) return;
+
+          const looseDensities = materialData.map((d) => d.looseDensity);
+          const compactDensities = materialData.map((d) => d.compactedDensity);
+
+          const looseStd = calculateStd(looseDensities);
+          const compactStd = calculateStd(compactDensities);
+          const looseMean = looseDensities.reduce((a, b) => a + b, 0) / looseDensities.length;
+          const compactMean = compactDensities.reduce((a, b) => a + b, 0) / compactDensities.length;
+
+          looseDensities.forEach((d, i) => {
+            if (Math.abs(d - looseMean) > 2 * looseStd && looseStd > 0) {
+              anomalies.push({ material, trial: materialData[i].trial, type: "Loose", value: d, expected: looseMean });
+            }
+          });
+
+          compactDensities.forEach((d, i) => {
+            if (Math.abs(d - compactMean) > 2 * compactStd && compactStd > 0) {
+              anomalies.push({ material, trial: materialData[i].trial, type: "Compacted", value: d, expected: compactMean });
+            }
+          });
+        });
+
+        if (anomalies.length === 0) {
+          content.innerHTML = '<p class="text-emerald-700 text-sm font-semibold">✅ No significant anomalies detected. Your measurements are consistent!</p>';
+        } else {
+          let html = '<div class="space-y-2">';
+          anomalies.forEach((a) => {
+            html += `
+              <div class="p-2 bg-rose-50 border border-rose-200 rounded-lg text-sm">
+                <span class="text-rose-700 font-semibold">${escapeHtml(a.material)} Trial ${a.trial}</span>
+                <span class="muted"> - ${a.type} density (${a.value.toFixed(3)}) deviates from mean (${a.expected.toFixed(3)})</span>
+              </div>
+            `;
+          });
+          html += "</div>";
+          content.innerHTML = html;
+        }
+      }
+
+      function calculateStd(arr) {
+        const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+        const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length;
+        return Math.sqrt(variance);
+      }
+
+      // Exercise
+      function selectOption(questionNum, option) {
+        const container = document.querySelector(`input[name="q${questionNum}"]`).closest(".p-4");
+        container.querySelectorAll(".choice-label").forEach((label) => {
+          label.classList.remove("selected");
+          const radio = label.querySelector('input[type="radio"]');
+          if (radio) radio.checked = false;
+        });
+
+        const label = event.target.closest(".choice-label");
+        if (label) {
+          label.classList.add("selected");
+          const radio = label.querySelector('input[type="radio"]');
+          if (radio) radio.checked = true;
+        }
+      }
+
+      function checkMCAnswer(questionNum, correctAnswer) {
+        const feedback = document.getElementById(`feedback${questionNum}`);
+        const selectedRadio = document.querySelector(`input[name="q${questionNum}"]:checked`);
+
+        if (!selectedRadio) {
+          feedback.classList.remove("hidden");
+          feedback.innerHTML = '<span class="text-amber-700 font-semibold">⚠️ Please select an answer first.</span>';
+          return;
+        }
+
+        feedback.classList.remove("hidden");
+
+        if (selectedRadio.value === correctAnswer) {
+          feedback.innerHTML = '<span class="text-emerald-700 font-semibold">✅ Correct! Well done!</span>';
+        } else {
+          const feedback_text = {
+            1: "Air spaces and packing arrangement are the key factors affecting density.",
+            2: "Air spaces increase volume without adding mass, reducing overall density.",
+            3: "Density = Mass ÷ Volume = 300 ÷ 400 = 0.75 g/cm³",
+            4: "Density = Mass ÷ Volume = 300 ÷ 330 ≈ 0.91 g/cm³",
+            5: "Compacted particles are more uniformly arranged with minimal air gaps, giving more reliable measurements.",
+          };
+          feedback.innerHTML = `<span class="text-rose-700 font-semibold">❌ Incorrect.</span> <span class="muted">${feedback_text[questionNum]}</span>`;
+        }
+      }
+
+      // Visualization
+      function initVisualization() {
+        const looseViz = document.getElementById("loose-viz");
+        const compactViz = document.getElementById("compact-viz");
+
+        for (let i = 0; i < 25; i++) {
+          const p = document.createElement("div");
+          p.className = "absolute w-4 h-4 rounded-full particle-loose";
+          p.style.background = "rgba(0,123,254,0.35)";
+          p.style.left = `${10 + Math.random() * 80}%`;
+          p.style.top = `${10 + Math.random() * 80}%`;
+          looseViz.appendChild(p);
+        }
+
+        for (let i = 0; i < 25; i++) {
+          const p = document.createElement("div");
+          p.className = "absolute w-4 h-4 rounded-full particle-compact";
+          p.style.background = "rgba(19,15,38,0.35)";
+          const row = Math.floor(i / 5);
+          const col = i % 5;
+          p.style.left = `${10 + col * 18}%`;
+          p.style.top = `${10 + row * 18}%`;
+          compactViz.appendChild(p);
+        }
+      }
+
+      function updateDataCompleteness(data) {
+        const completenessDiv = document.getElementById("data-completeness");
+        const summaryDiv = document.getElementById("completeness-summary");
+
+        if (data.length === 0) {
+          completenessDiv.classList.add("hidden");
+          return;
+        }
+
+        const materials = [...new Set(data.map((d) => d.material))];
+        let html = "";
+
+        materials.forEach((material) => {
+          const trialsForMaterial = data.filter((d) => d.material === material);
+          const hasAll3Trials = [1, 2, 3].every((trial) => trialsForMaterial.some((d) => d.trial === trial));
+          const trialCount = trialsForMaterial.length;
+
+          const icon = hasAll3Trials ? "✅" : trialCount === 2 ? "⚠️" : "📋";
+          const accent = hasAll3Trials ? "rgba(0, 123, 254, 0.10)" : "rgba(19, 15, 38, 0.06)";
+          const border = hasAll3Trials ? "rgba(0, 123, 254, 0.25)" : "rgba(19, 15, 38, 0.12)";
+
+          html += `
+            <div class="p-2 rounded-lg" style="background:${accent}; border: 1px solid ${border};">
+              <p class="text-xs font-semibold" style="color: var(--ink);">${icon} ${escapeHtml(material)}</p>
+              <p class="text-xs muted">${trialCount}/3 trials</p>
+            </div>
+          `;
+        });
+
+        summaryDiv.innerHTML = html;
+        completenessDiv.classList.remove("hidden");
+      }
+
+      function animateParticles() {
+        const looseParticles = document.querySelectorAll(".particle-loose");
+        looseParticles.forEach((p) => {
+          p.style.transition = "all 0.45s ease";
+          p.style.left = `${10 + Math.random() * 80}%`;
+          p.style.top = `${10 + Math.random() * 80}%`;
+        });
+      }
+
+      initVisualization();
+
+      // Start modal
+      function startActivity() {
+        document.getElementById("start-modal").classList.add("hidden");
+        showTab("instructions");
+      }
+    </script>
+  </body>
+</html>
